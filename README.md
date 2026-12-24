@@ -6,7 +6,7 @@
 ![EF Core 10](https://img.shields.io/badge/EF%20Core-10.0-512BD4)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-Ready-CC2927?logo=microsoftsqlserver)
 ![Architecture](https://img.shields.io/badge/Architecture-Clean%20Architecture-0f172a)
-![Tests](https://img.shields.io/badge/Tests-23%2F23%20Passing-16a34a)
+![Tests](https://img.shields.io/badge/Tests-27%2F27%20Passing-16a34a)
 ![License](https://img.shields.io/badge/License-MIT-2563eb)
 
 **CMS Studio** is a production-oriented **ASP.NET Core 10 LTS** flagship portfolio platform that combines two products into one unified, extensible system:
@@ -17,6 +17,15 @@
 ---
 
 ## Screenshots
+
+### v1.2 — Global Search, Kanban, Calendar & Notification Center
+![Global Search — Highlighted Cross-Module Results](docs/screenshots/19-global-search.png)
+
+![Kanban Board — Drag-and-Drop Leads Pipeline](docs/screenshots/20-kanban-leads.png)
+
+![Calendar View — Scheduled Invoices & Deadlines](docs/screenshots/21-calendar-projects.png)
+
+![Notification Center & User Preferences](docs/screenshots/22-notification-center.png)
 
 ### Application Template Gallery & Custom Dashboard Builder (v1.1)
 ![Custom Dashboard Builder — Drag-and-Drop Widgets](docs/screenshots/18-custom-dashboard-builder.png)
@@ -167,6 +176,9 @@ CMSStudio/
 | `GET` | `/api/v1/dashboards` | JWT (`platform.dashboards.view`) | List personal & role-shared custom dashboards |
 | `GET` | `/api/v1/dashboards/{id}/render` | JWT (`platform.dashboards.view`) | Render live authorized widget metrics & charts |
 | `POST` | `/api/v1/dashboards` | JWT (`platform.dashboards.manage`) | Create or update a custom dashboard |
+| `GET` | `/api/v1/search` | JWT | Permission-aware global search with highlights & history |
+| `GET` | `/api/v1/search/suggest` | JWT | Instant search autocomplete suggestions (`Ctrl+K`) |
+| `GET` / `POST` | `/api/v1/records/{slug}/{recordId}/comments` | JWT | Record comments & `@mention` notifications |
 
 ---
 

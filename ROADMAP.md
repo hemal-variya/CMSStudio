@@ -12,13 +12,14 @@
 - Custom Dashboard Builder with drag-and-drop widgets, sharing & per-widget authorization
 - Open-source contributor templates & documentation
 
-## v1.2 — Visual Builders & Productivity (Planned)
-- Global search across CRM modules, CMS pages & files
-- Kanban board & Calendar views for dynamic modules
-- Visual section-based Website Page Builder
-- Multi-step Form Builder & approval workflows
+## v1.2 — Visual Builders & Productivity (Completed)
+- Global search across CRM modules, CMS pages, blog posts & media (`Ctrl+K`)
+- Advanced saved views with `AND` / `OR` filter conditions & role sharing
+- Drag-and-drop Kanban board & Month Calendar views for dynamic modules
+- Notification Center with user preferences
+- Record-level comments & `@mentions`
 
-## v1.3 — Developer Ecosystem (Planned)
+## v1.3 — Visual Builders & Developer Ecosystem (Planned)
 - Plugin SDK (`CMSStudio.Plugin.Abstractions`) & lifecycle hooks
 - Outbound Webhooks with HMAC signatures, retries & delivery logs
 - Community Theme & Language packs

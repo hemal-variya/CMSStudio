@@ -10,6 +10,9 @@
     bool canDelete = ViewBag.CanDelete ?? false;
     bool canExport = ViewBag.CanExport ?? false;
     bool canImport = ViewBag.CanImport ?? false;
+    var savedViews = ViewBag.SavedViews as List<SavedModuleViewDto> ?? [];
+    var activeView = ViewBag.ActiveView as SavedModuleViewDto;
+    var statusField = module.Fields.FirstOrDefault(f => f.Name.Equals("status", StringComparison.OrdinalIgnoreCase) && f.FieldType == DynamicFieldType.Dropdown);
     ViewData["Title"] = module.PluralName;
 }
 <div class="studio-page-header">
@@ -18,6 +21,12 @@
         <p class="text-muted small mb-0">@(module.Description ?? $"Manage {module.PluralName.ToLowerInvariant()} records.") &middot; @Model.TotalCount total</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        <div class="btn-group btn-group-sm">
+            <a href="/Admin/Data/@module.Slug" class="btn btn-primary"><i class="bi bi-table me-1"></i>Grid</a>
+            <a href="/Admin/Data/@module.Slug/Kanban" class="btn btn-outline-secondary"><i class="bi bi-kanban me-1"></i>Kanban</a>
+            <a href="/Admin/Data/@module.Slug/Calendar" class="btn btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#saveViewModal" title="Save current view"><i class="bi bi-bookmark-plus me-1"></i>Save View</button>
         @if (canImport)
         {
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#importCsvModal">
@@ -44,6 +53,21 @@
         }
     </div>
 </div>
+
+<!-- Saved Views Pills -->
+@if (savedViews.Count > 0)
+{
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="small text-muted fw-medium"><i class="bi bi-bookmarks me-1"></i>Views:</span>
+        <a href="/Admin/Data/@module.Slug" class="btn btn-sm @(activeView == null ? "btn-secondary" : "btn-outline-secondary") py-0">All Records</a>
+        @foreach (var sv in savedViews)
+        {
+            <a href="/Admin/Data/@module.Slug?viewId=@sv.Id" class="btn btn-sm @(activeView?.Id == sv.Id ? "btn-primary" : "btn-outline-secondary") py-0">
+                <i class="bi @(sv.IsShared ? "bi-people" : "bi-person") me-1"></i>@sv.Name
+            </a>
+        }
+    </div>
+}
 
 <!-- Search & Filters -->
 <div class="studio-card p-3 mb-3">
@@ -237,3 +261,45 @@ else
         </div>
     </div>
 }
+
+<!-- Save View Modal -->
+<div class="modal fade" id="saveViewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/Admin/Data/@module.Slug/SaveView">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title fw-bold">Save Custom View</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small fw-medium">View Name *</label><input type="text" name="name" class="form-control form-control-sm" required placeholder="e.g. High Priority Open" /></div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-4">
+                            <label class="form-label small fw-medium">Field</label>
+                            <select name="filterField" class="form-select form-select-sm">
+                                <option value="">None</option>
+                                @foreach (var f in module.Fields) { <option value="@f.Name">@f.Label</option> }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-medium">Operator</label>
+                            <select name="filterOp" class="form-select form-select-sm"><option>Equals</option><option>NotEquals</option><option>Contains</option><option>StartsWith</option><option>GreaterThan</option><option>LessThan</option><option>IsNotEmpty</option></select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-medium">Value</label>
+                            <input type="text" name="filterVal" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-medium">Filter Logic</label>
+                            <select name="filterLogic" class="form-select form-select-sm"><option value="AND">Match ALL (AND)</option><option value="OR">Match ANY (OR)</option></select>
+                        </div>
+                        <div class="col-6 d-flex align-items-end">
+                            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="isShared" value="true" id="svShared" /><label class="form-check-label small" for="svShared">Share with team</label></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Save View</button></div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,123 @@
+@model KanbanBoardDto
+@{
+    ViewData["Title"] = $"{Model.Module.PluralName} — Kanban";
+    bool canEdit = ViewBag.CanEdit ?? false;
+    bool canCreate = ViewBag.CanCreate ?? false;
+    var q = ViewBag.Search as string;
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title"><i class="bi @Model.Module.Icon me-2 text-primary"></i>@Model.Module.PluralName <span class="badge badge-soft-secondary fs-6 align-middle ms-1">Kanban</span></h1>
+        <p class="text-muted small mb-0">Grouped by <strong>@Model.GroupByFieldLabel</strong>. Drag cards between lanes to update records live.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <div class="btn-group btn-group-sm">
+            <a href="/Admin/Data/@Model.Module.Slug" class="btn btn-outline-secondary"><i class="bi bi-table me-1"></i>Grid</a>
+            <a href="/Admin/Data/@Model.Module.Slug/Kanban" class="btn btn-primary"><i class="bi bi-kanban me-1"></i>Kanban</a>
+            <a href="/Admin/Data/@Model.Module.Slug/Calendar" class="btn btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
+        </div>
+        @if (canCreate)
+        {
+            <a href="/Admin/Data/@Model.Module.Slug/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>New @Model.Module.DisplayName</a>
+        }
+    </div>
+</div>
+
+<div class="studio-card p-2 mb-3">
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="text" name="q" value="@q" class="form-control form-control-sm" style="max-width:260px" placeholder="Search cards..." />
+        <select name="groupBy" class="form-select form-select-sm" style="max-width:200px" onchange="this.form.submit()">
+            @foreach (var gf in Model.AvailableGroupFields)
+            {
+                <option value="@gf" selected="@(gf == Model.GroupByFieldName)">Group by: @gf</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+    </form>
+</div>
+
+@Html.AntiForgeryToken()
+<div class="d-flex gap-3 overflow-auto pb-3" style="align-items:flex-start" data-kanban-board data-move-url="/Admin/Data/@Model.Module.Slug/MoveKanban" data-group-field="@Model.GroupByFieldName">
+    @foreach (var col in Model.Columns)
+    {
+        <div class="studio-card flex-shrink-0 d-flex flex-column" style="width:290px;max-height:72vh" data-kanban-col="@col.Key">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <span class="fw-bold small">@col.Label</span>
+                <span class="badge badge-soft-primary" data-col-count>@col.Cards.Count</span>
+            </div>
+            <div class="p-2 overflow-auto flex-grow-1" style="min-height:140px" data-kanban-lane>
+                @foreach (var card in col.Cards)
+                {
+                    <div class="border rounded-3 p-3 mb-2 bg-body shadow-sm" draggable="@(canEdit ? "true" : "false")" data-kanban-card="@card.Id" style="@(canEdit ? "cursor:grab" : "")">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted" style="font-size:.7rem">@card.RecordNumber</span>
+                            <a href="/Admin/Data/@Model.Module.Slug/Details/@card.Id" class="small text-decoration-none"><i class="bi bi-arrow-up-right"></i></a>
+                        </div>
+                        <a href="/Admin/Data/@Model.Module.Slug/Details/@card.Id" class="fw-semibold small text-decoration-none text-body d-block mb-2">@card.DisplayTitle</a>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var f in Model.Module.Fields.Where(x => x.ShowInGrid && !x.IsPrimaryTitle && x.Name != Model.GroupByFieldName && x.FieldType != DynamicFieldType.AutoNumber).Take(2))
+                            {
+                                var v = card.DisplayValues.GetValueOrDefault(f.Name);
+                                if (!string.IsNullOrWhiteSpace(v))
+                                {
+                                    <span class="badge bg-body-tertiary text-body border" style="font-size:.68rem">@v</span>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+(() => {
+  const board = document.querySelector('[data-kanban-board]');
+  if (!board) return;
+  const moveUrl = board.getAttribute('data-move-url');
+  const groupField = board.getAttribute('data-group-field');
+  const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+  let dragged = null;
+
+  board.querySelectorAll('[data-kanban-card]').forEach(card => {
+    card.addEventListener('dragstart', () => { dragged = card; card.classList.add('opacity-50'); });
+    card.addEventListener('dragend', () => { card.classList.remove('opacity-50'); dragged = null; });
+  });
+
+  board.querySelectorAll('[data-kanban-lane]').forEach(lane => {
+    lane.addEventListener('dragover', e => { e.preventDefault(); lane.classList.add('bg-body-tertiary'); });
+    lane.addEventListener('dragleave', () => lane.classList.remove('bg-body-tertiary'));
+    lane.addEventListener('drop', async e => {
+      e.preventDefault();
+      lane.classList.remove('bg-body-tertiary');
+      if (!dragged) return;
+      const oldCol = dragged.closest('[data-kanban-col]');
+      const newCol = lane.closest('[data-kanban-col]');
+      lane.prepend(dragged);
+      updateCounts();
+      if (oldCol !== newCol) {
+        await fetch(moveUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token || '' },
+          body: JSON.stringify({
+            recordId: dragged.getAttribute('data-kanban-card'),
+            fieldName: groupField,
+            newValue: newCol.getAttribute('data-kanban-col')
+          })
+        });
+      }
+    });
+  });
+
+  function updateCounts() {
+    board.querySelectorAll('[data-kanban-col]').forEach(col => {
+      const cnt = col.querySelectorAll('[data-kanban-card]').length;
+      const badge = col.querySelector('[data-col-count]');
+      if (badge) badge.textContent = cnt;
+    });
+  }
+})();
+</script>
+}

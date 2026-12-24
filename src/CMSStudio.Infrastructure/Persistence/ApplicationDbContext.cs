@@ -74,6 +74,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<TemplateInstallationItem> TemplateInstallationItems => Set<TemplateInstallationItem>();
     public DbSet<UserDashboard> UserDashboards => Set<UserDashboard>();
     public DbSet<UserDashboardWidget> UserDashboardWidgets => Set<UserDashboardWidget>();
+    public DbSet<SearchHistory> SearchHistories => Set<SearchHistory>();
+    public DbSet<SavedModuleView> SavedModuleViews => Set<SavedModuleView>();
+    public DbSet<RecordComment> RecordComments => Set<RecordComment>();
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -420,6 +424,38 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.Property(x => x.ColorHex).HasMaxLength(20);
             e.Property(x => x.RowVersion).IsRowVersion();
             e.HasOne(x => x.UserDashboard).WithMany(d => d.Widgets).HasForeignKey(x => x.UserDashboardId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // v1.2 Productivity
+        builder.Entity<SearchHistory>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.UserId, x.SearchedAt });
+            e.HasQueryFilter(x => x.TenantId == ActiveTenantId);
+            e.Property(x => x.Query).HasMaxLength(160);
+        });
+
+        builder.Entity<SavedModuleView>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.DynamicModuleId });
+            e.HasQueryFilter(x => !x.IsDeleted && x.TenantId == ActiveTenantId);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.ViewMode).HasMaxLength(20);
+            e.Property(x => x.RowVersion).IsRowVersion();
+        });
+
+        builder.Entity<RecordComment>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.DynamicRecordId, x.CreatedAt });
+            e.HasQueryFilter(x => !x.IsDeleted && x.TenantId == ActiveTenantId);
+            e.Property(x => x.ModuleSlug).HasMaxLength(100);
+            e.Property(x => x.RowVersion).IsRowVersion();
+        });
+
+        builder.Entity<NotificationPreference>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.UserId }).IsUnique();
+            e.HasQueryFilter(x => !x.IsDeleted && x.TenantId == ActiveTenantId);
+            e.Property(x => x.RowVersion).IsRowVersion();
         });
     }
 

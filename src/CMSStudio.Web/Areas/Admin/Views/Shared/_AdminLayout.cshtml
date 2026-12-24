@@ -34,6 +34,12 @@
             <a class="studio-nav-link @Active("Dashboards")" href="/Admin/Dashboards">
                 <i class="bi bi-layout-wtf"></i><span class="studio-nav-text">Custom Dashboards</span>
             </a>
+            <a class="studio-nav-link @Active("Search")" href="/Admin/Search">
+                <i class="bi bi-search"></i><span class="studio-nav-text">Global Search</span>
+            </a>
+            <a class="studio-nav-link @Active("Notifications")" href="/Admin/Notifications">
+                <i class="bi bi-bell"></i><span class="studio-nav-text">Notifications</span>
+            </a>
 
             <div class="studio-nav-section">Content (CMS)</div>
             <a class="studio-nav-link @Active("Pages")" href="/Admin/Pages">
@@ -100,6 +106,11 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary d-none d-lg-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#globalSearchModal" title="Global Search (Ctrl+K)">
+                    <i class="bi bi-search"></i>
+                    <span class="text-muted small">Search...</span>
+                    <kbd class="bg-body-tertiary text-muted border small py-0 px-1">Ctrl K</kbd>
+                </button>
                 <a href="/" target="_blank" class="btn btn-sm btn-outline-secondary d-none d-md-inline-flex align-items-center gap-1">
                     <i class="bi bi-box-arrow-up-right"></i> View Site
                 </a>
@@ -156,7 +167,59 @@
         }
     </div>
 
+    <!-- Global Search Modal (Ctrl+K) -->
+    <div class="modal fade" id="globalSearchModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form method="get" action="/Admin/Search">
+                    <div class="modal-body p-3">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-transparent border-0"><i class="bi bi-search"></i></span>
+                            <input type="text" id="globalSearchInput" name="q" class="form-control border-0 shadow-none" placeholder="Search CRM records, pages, blog posts, media..." autocomplete="off" />
+                            <button type="submit" class="btn btn-primary btn-sm rounded-2 my-1">Search</button>
+                        </div>
+                        <div id="globalSearchSuggestions" class="list-group list-group-flush mt-2"></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          const modal = document.getElementById('globalSearchModal');
+          if (modal && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+            setTimeout(() => document.getElementById('globalSearchInput')?.focus(), 180);
+          }
+        }
+      });
+      const gsInput = document.getElementById('globalSearchInput');
+      const gsList = document.getElementById('globalSearchSuggestions');
+      if (gsInput && gsList) {
+        let timer;
+        gsInput.addEventListener('input', () => {
+          clearTimeout(timer);
+          const q = gsInput.value.trim();
+          if (q.length < 2) { gsList.innerHTML = ''; return; }
+          timer = setTimeout(async () => {
+            try {
+              const res = await fetch('/Admin/Search/Suggest?q=' + encodeURIComponent(q));
+              const items = await res.json();
+              gsList.innerHTML = items.map(i =>
+                `<a href="${i.url}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+                  <span><i class="bi ${i.icon} text-primary me-2"></i><strong>${i.title}</strong> <span class="text-muted small ms-1">${i.subtitle || ''}</span></span>
+                  <span class="badge badge-soft-secondary">${i.category}</span>
+                </a>`
+              ).join('') || '<div class="text-muted small text-center py-2">No instant matches. Press Enter for full search.</div>';
+            } catch {}
+          }, 200);
+        });
+      }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="~/js/studio.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

@@ -58,6 +58,10 @@ public interface IApplicationDbContext
     DbSet<TemplateInstallationItem> TemplateInstallationItems { get; }
     DbSet<UserDashboard> UserDashboards { get; }
     DbSet<UserDashboardWidget> UserDashboardWidgets { get; }
+    DbSet<SearchHistory> SearchHistories { get; }
+    DbSet<SavedModuleView> SavedModuleViews { get; }
+    DbSet<RecordComment> RecordComments { get; }
+    DbSet<NotificationPreference> NotificationPreferences { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
@@ -263,4 +267,34 @@ public interface IDashboardBuilderService
     Task<Result> DeleteWidgetAsync(Guid widgetId, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
     Task<Result> ReorderWidgetsAsync(Guid dashboardId, IReadOnlyList<Guid> orderedWidgetIds, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
     Task<List<RenderedDashboardWidgetDto>> RenderWidgetsAsync(Guid dashboardId, int dateRangeDays, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+}
+
+public interface IGlobalSearchService
+{
+    Task<GlobalSearchResponseDto> SearchAsync(string query, string? category, string userId, IReadOnlyList<string> roles, int page = 1, int pageSize = 20, bool recordHistory = true, CancellationToken ct = default);
+    Task<List<GlobalSearchHitDto>> SuggestAsync(string query, string userId, IReadOnlyList<string> roles, int limit = 8, CancellationToken ct = default);
+    Task<List<string>> GetRecentQueriesAsync(string userId, int count = 8, CancellationToken ct = default);
+}
+
+public interface ISavedViewService
+{
+    Task<List<SavedModuleViewDto>> GetViewsForModuleAsync(Guid moduleId, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<SavedModuleViewDto?> GetViewByIdAsync(Guid id, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result<SavedModuleViewDto>> SaveViewAsync(SavedModuleViewDto dto, string userId, string? userName, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result<SavedModuleViewDto>> DuplicateViewAsync(Guid id, string userId, string? userName, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result> DeleteViewAsync(Guid id, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+}
+
+public interface ICommentService
+{
+    Task<List<RecordCommentDto>> GetCommentsAsync(Guid recordId, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result<RecordCommentDto>> AddCommentAsync(string moduleSlug, Guid recordId, string body, string userId, string userName, CancellationToken ct = default);
+    Task<Result<RecordCommentDto>> UpdateCommentAsync(Guid commentId, string body, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result> DeleteCommentAsync(Guid commentId, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+}
+
+public interface INotificationPreferenceService
+{
+    Task<NotificationPreferenceDto> GetAsync(string userId, CancellationToken ct = default);
+    Task SaveAsync(string userId, NotificationPreferenceDto dto, CancellationToken ct = default);
 }

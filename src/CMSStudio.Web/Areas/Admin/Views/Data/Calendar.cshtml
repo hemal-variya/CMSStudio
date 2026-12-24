@@ -1,0 +1,92 @@
+@model List<CalendarEventDto>
+@{
+    var module = (DynamicModuleDetailDto)ViewBag.Module;
+    var dateFields = ViewBag.DateFields as List<DynamicFieldDto> ?? [];
+    var selectedField = ViewBag.SelectedDateField as string ?? "_created";
+    int year = (int)ViewBag.Year;
+    int month = (int)ViewBag.Month;
+    var first = new DateTime(year, month, 1);
+    var daysInMonth = DateTime.DaysInMonth(year, month);
+    var startDow = (int)first.DayOfWeek;
+    var prev = first.AddMonths(-1);
+    var next = first.AddMonths(1);
+    ViewData["Title"] = $"{module.PluralName} — Calendar";
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title"><i class="bi @module.Icon me-2 text-primary"></i>@module.PluralName <span class="badge badge-soft-secondary fs-6 align-middle ms-1">Calendar</span></h1>
+        <p class="text-muted small mb-0">@first.ToString("MMMM yyyy") &middot; @Model.Count event(s)</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <div class="btn-group btn-group-sm">
+            <a href="/Admin/Data/@module.Slug" class="btn btn-outline-secondary"><i class="bi bi-table me-1"></i>Grid</a>
+            <a href="/Admin/Data/@module.Slug/Kanban" class="btn btn-outline-secondary"><i class="bi bi-kanban me-1"></i>Kanban</a>
+            <a href="/Admin/Data/@module.Slug/Calendar" class="btn btn-primary"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
+        </div>
+        <a href="/Admin/Data/@module.Slug/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>New @module.DisplayName</a>
+    </div>
+</div>
+
+<div class="studio-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="btn-group btn-group-sm">
+        <a href="?dateField=@selectedField&year=@prev.Year&month=@prev.Month" class="btn btn-outline-secondary">&larr; @prev.ToString("MMM")</a>
+        <span class="btn btn-outline-secondary disabled fw-bold text-body">@first.ToString("MMMM yyyy")</span>
+        <a href="?dateField=@selectedField&year=@next.Year&month=@next.Month" class="btn btn-outline-secondary">@next.ToString("MMM") &rarr;</a>
+    </div>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="year" value="@year" />
+        <input type="hidden" name="month" value="@month" />
+        <select name="dateField" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="_created" selected="@(selectedField == "_created")">Date Field: Created Date</option>
+            @foreach (var df in dateFields)
+            {
+                <option value="@df.Name" selected="@(selectedField == df.Name)">Date Field: @df.Label</option>
+            }
+        </select>
+    </form>
+</div>
+
+<div class="studio-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-bordered mb-0" style="table-layout:fixed">
+            <thead class="bg-body-tertiary text-center small">
+                <tr><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr>
+            </thead>
+            <tbody>
+                @{
+                    var day = 1;
+                    for (var week = 0; week < 6 && day <= daysInMonth; week++)
+                    {
+                        <tr>
+                            @for (var dow = 0; dow < 7; dow++)
+                            {
+                                if ((week == 0 && dow < startDow) || day > daysInMonth)
+                                {
+                                    <td class="bg-body-tertiary" style="height:108px"></td>
+                                }
+                                else
+                                {
+                                    var cellDate = new DateTime(year, month, day);
+                                    var dayEvents = Model.Where(e => e.Date == cellDate).ToList();
+                                    var isToday = cellDate == DateTime.UtcNow.Date;
+                                    <td class="align-top p-2" style="height:108px">
+                                        <div class="small fw-semibold mb-1 @(isToday ? "text-primary" : "text-muted")">@day</div>
+                                        @foreach (var ev in dayEvents.Take(3))
+                                        {
+                                            <a href="@ev.Url" class="d-block badge badge-soft-primary text-decoration-none text-truncate mb-1 text-start fw-normal" title="@ev.Title">@ev.Title</a>
+                                        }
+                                        @if (dayEvents.Count > 3)
+                                        {
+                                            <div class="text-muted" style="font-size:.68rem">+@(dayEvents.Count - 3) more</div>
+                                        }
+                                    </td>
+                                    day++;
+                                }
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

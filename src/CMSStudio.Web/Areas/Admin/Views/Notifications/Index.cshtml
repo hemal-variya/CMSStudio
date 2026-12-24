@@ -1,0 +1,84 @@
+@model List<Notification>
+@{
+    ViewData["Title"] = "Notification Center";
+    var filter = ViewBag.Filter as string ?? "all";
+    var unread = (int)(ViewBag.UnreadCount ?? 0);
+    var prefs = ViewBag.Preferences as NotificationPreferenceDto ?? new NotificationPreferenceDto();
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title"><i class="bi bi-bell me-2 text-primary"></i>Notification Center</h1>
+        <p class="text-muted small mb-0">@unread unread notification(s).</p>
+    </div>
+    @if (unread > 0)
+    {
+        <form asp-action="MarkAllRead" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-check2-all me-1"></i>Mark All Read</button>
+        </form>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="d-flex gap-2 mb-3">
+            <a href="?filter=all" class="btn btn-sm @(filter == "all" ? "btn-primary" : "btn-outline-secondary")">All</a>
+            <a href="?filter=unread" class="btn btn-sm @(filter == "unread" ? "btn-primary" : "btn-outline-secondary")">Unread (@unread)</a>
+            <a href="?filter=read" class="btn btn-sm @(filter == "read" ? "btn-primary" : "btn-outline-secondary")">Read</a>
+        </div>
+
+        <div class="studio-card">
+            @if (Model.Count == 0)
+            {
+                <div class="studio-empty"><i class="bi bi-bell-slash"></i><div>No notifications here.</div></div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var n in Model)
+                    {
+                        <div class="list-group-item p-3 d-flex justify-content-between align-items-start gap-3 @(n.IsRead ? "opacity-75" : "bg-body-tertiary")">
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-semibold">@n.Title</span>
+                                    @if (!n.IsRead) { <span class="badge bg-primary rounded-pill" style="font-size:.65rem">New</span> }
+                                </div>
+                                <div class="small text-muted mt-1">@n.Message</div>
+                                <div class="text-muted mt-1" style="font-size:.72rem">@n.CreatedAt.ToString("MMM dd, yyyy HH:mm")</div>
+                            </div>
+                            <div class="d-flex gap-1">
+                                @if (!string.IsNullOrEmpty(n.LinkUrl)) { <a href="@n.LinkUrl" class="btn btn-sm btn-outline-primary py-0 px-2">Open</a> }
+                                @if (!n.IsRead)
+                                {
+                                    <form asp-action="MarkRead" asp-route-id="@n.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Mark read"><i class="bi bi-check"></i></button>
+                                    </form>
+                                }
+                                <form asp-action="Delete" asp-route-id="@n.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="studio-card p-4">
+            <h6 class="fw-bold mb-3">Notification Preferences</h6>
+            <form asp-action="SavePreferences" method="post">
+                @Html.AntiForgeryToken()
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="InAppEnabled" value="true" checked="@prefs.InAppEnabled" id="pInApp" /><label class="form-check-label small" for="pInApp">In-App Notifications</label></div>
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="EmailEnabled" value="true" checked="@prefs.EmailEnabled" id="pEmail" /><label class="form-check-label small" for="pEmail">Email Delivery (via SMTP)</label></div>
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="WorkflowAlerts" value="true" checked="@prefs.WorkflowAlerts" id="pWf" /><label class="form-check-label small" for="pWf">Workflow Triggers &amp; Alerts</label></div>
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="CommentMentions" value="true" checked="@prefs.CommentMentions" id="pMention" /><label class="form-check-label small" for="pMention">Comment @@Mentions</label></div>
+                <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="RecordUpdates" value="true" checked="@prefs.RecordUpdates" id="pRec" /><label class="form-check-label small" for="pRec">Record Updates</label></div>
+                <button type="submit" class="btn btn-primary btn-sm w-100">Save Preferences</button>
+            </form>
+        </div>
+    </div>
+</div>

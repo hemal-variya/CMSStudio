@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.2.0] — 2026-12-25
+### Added
+- **Global Search** (`/Admin/Search`, topbar `Ctrl+K` quick palette, `/api/v1/search`)
+  - Searches authorized Dynamic CRM records, CMS Pages, Blog Posts & Media Library
+  - XSS-safe `<mark>` match highlighting, category count filters, persisted search history, and instant autocomplete suggestions
+- **Advanced Saved Views** (`SavedModuleView`, `/Admin/Data/{slug}?viewId=...`)
+  - Personal & role-shared views with `AND` / `OR` filter logic (`Equals`, `NotEquals`, `Contains`, `StartsWith`, `GreaterThan`, `LessThan`, `IsEmpty`, `IsNotEmpty`)
+- **Kanban View** (`/Admin/Data/{slug}/Kanban` + CSRF-protected `/MoveKanban`)
+  - Group by any Dropdown/Status field with drag-and-drop lane transitions persisting live via `IDynamicRecordService`
+- **Calendar View** (`/Admin/Data/{slug}/Calendar`)
+  - Responsive month view over configurable `Date`/`DateTime` fields with direct record links
+- **Notification Center** (`/Admin/Notifications`)
+  - Centralized All/Unread/Read view, mark read/delete, and per-user `NotificationPreferences`
+- **Comments & `@Mentions`** (on every CRM Record Details page + `/api/v1/records/{slug}/{recordId}/comments`)
+  - Owner/Admin edit & delete enforcement, automatic `@mention` notifications respecting user preferences, and audit logging
+
 ## [1.1.0] — 2026-12-25
 ### Added
 - **Application Template Gallery** (`/Admin/Templates`, `/api/v1/templates`)

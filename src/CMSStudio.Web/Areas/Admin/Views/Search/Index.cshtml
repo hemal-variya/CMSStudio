@@ -1,0 +1,70 @@
+@model GlobalSearchResponseDto
+@{
+    ViewData["Title"] = "Global Search";
+    var activeCat = ViewBag.ActiveCategory as string;
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title"><i class="bi bi-search me-2 text-primary"></i>Global Search</h1>
+        <p class="text-muted small mb-0">Search across all authorized CRM modules, CMS pages, blog posts, and media files.</p>
+    </div>
+</div>
+
+<div class="studio-card p-3 mb-4">
+    <form method="get" class="d-flex gap-2">
+        <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Search employees, customers, invoices, pages, posts, files... (Ctrl+K)" autofocus />
+        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search me-1"></i>Search</button>
+    </form>
+    @if (Model.RecentQueries.Count > 0)
+    {
+        <div class="mt-2 d-flex flex-wrap align-items-center gap-1 small">
+            <span class="text-muted me-1">Recent:</span>
+            @foreach (var rq in Model.RecentQueries)
+            {
+                <a href="/Admin/Search?q=@Uri.EscapeDataString(rq)" class="badge bg-body-tertiary text-body border text-decoration-none">@rq</a>
+            }
+        </div>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Query))
+{
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="/Admin/Search?q=@Uri.EscapeDataString(Model.Query)" class="btn btn-sm @(activeCat == null ? "btn-primary" : "btn-outline-secondary")">
+            All (@Model.CategoryCounts.Values.Sum())
+        </a>
+        @foreach (var kv in Model.CategoryCounts.OrderByDescending(x => x.Value))
+        {
+            <a href="/Admin/Search?q=@Uri.EscapeDataString(Model.Query)&category=@Uri.EscapeDataString(kv.Key)" class="btn btn-sm @(activeCat == kv.Key ? "btn-primary" : "btn-outline-secondary")">
+                @kv.Key (@kv.Value)
+            </a>
+        }
+    </div>
+
+    <div class="studio-card">
+        @if (Model.Hits.Count == 0)
+        {
+            <div class="studio-empty"><i class="bi bi-search"></i><h5>No results for "@Model.Query"</h5><p class="small mb-0">Try another keyword or check your module permissions.</p></div>
+        }
+        else
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var hit in Model.Hits)
+                {
+                    <a href="@hit.Url" class="list-group-item list-group-item-action p-3 d-flex align-items-start gap-3">
+                        <span class="studio-kpi-icon badge-soft-primary flex-shrink-0"><i class="bi @hit.Icon"></i></span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="fw-semibold">@Html.Raw(hit.HighlightedTitle)</span>
+                                <span class="badge badge-soft-secondary">@hit.Category</span>
+                                @if (!string.IsNullOrEmpty(hit.Badge)) { <span class="badge badge-soft-primary">@hit.Badge</span> }
+                            </div>
+                            <div class="small text-muted mt-1">@Html.Raw(hit.HighlightedSnippet)</div>
+                            <div class="text-muted" style="font-size:.72rem">@hit.Subtitle &middot; @hit.Timestamp.ToString("MMM dd, yyyy")</div>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+}
