@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Categories & Tags";
+    var categories = ViewBag.Categories as List<CategoryDto> ?? [];
+    var tags = ViewBag.Tags as List<TagDto> ?? [];
+}
+<div class="studio-page-header">
+    <div><h1 class="studio-page-title">Categories &amp; Tags</h1><p class="text-muted small mb-0">Organize your blog content taxonomy.</p></div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="studio-card p-3 mb-3">
+            <h6 class="fw-bold mb-3">Add Category</h6>
+            <form asp-action="SaveCategory" method="post" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-5"><input type="text" name="Name" class="form-control form-control-sm" placeholder="Category name" required /></div>
+                <div class="col-md-5"><input type="text" name="Description" class="form-control form-control-sm" placeholder="Short description" /></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100">Add</button></div>
+            </form>
+        </div>
+        <div class="studio-card">
+            <table class="table studio-table">
+                <thead><tr><th>Name</th><th>Slug</th><th>Posts</th><th class="text-end"></th></tr></thead>
+                <tbody>
+                    @foreach (var c in categories)
+                    {
+                        <tr>
+                            <td class="fw-medium">@c.Name</td>
+                            <td><code class="small">@c.Slug</code></td>
+                            <td class="small text-muted">@c.PostCount</td>
+                            <td class="text-end">
+                                <form asp-action="DeleteCategory" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="Delete category?">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="studio-card p-3 mb-3">
+            <h6 class="fw-bold mb-3">Add Tag</h6>
+            <form asp-action="SaveTag" method="post" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="text" name="Name" class="form-control form-control-sm" placeholder="Tag name" required />
+                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+            </form>
+        </div>
+        <div class="studio-card p-3">
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var t in tags)
+                {
+                    <div class="badge bg-body-tertiary text-body border d-inline-flex align-items-center gap-2 py-2 px-3">
+                        <span>#@t.Name (@t.PostCount)</span>
+                        <form asp-action="DeleteTag" asp-route-id="@t.Id" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-link text-danger p-0 lh-1">&times;</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

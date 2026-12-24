@@ -1,0 +1,6 @@
+@CMSStudio.API_HostAddress = http://localhost:5197
+
+GET {{CMSStudio.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

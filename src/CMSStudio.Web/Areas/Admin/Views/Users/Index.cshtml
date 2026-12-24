@@ -1,0 +1,70 @@
+@model List<UserListDto>
+@{
+    ViewData["Title"] = "Users";
+    var roles = ViewBag.Roles as List<string> ?? [];
+}
+<div class="studio-page-header">
+    <div><h1 class="studio-page-title">User Management</h1><p class="text-muted small mb-0">Manage accounts, roles, and access status.</p></div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newUserModal"><i class="bi bi-person-plus me-1"></i>New User</button>
+</div>
+
+<div class="studio-card">
+    <div class="table-responsive">
+        <table class="table studio-table">
+            <thead><tr><th>User</th><th>Job Title</th><th>Role</th><th>Status</th><th>Last Login</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@u.FullName</div>
+                            <div class="small text-muted">@u.Email</div>
+                        </td>
+                        <td class="small text-muted">@(u.JobTitle ?? "—")</td>
+                        <td>
+                            <form asp-action="AssignRole" method="post" class="d-flex gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <select name="roleName" class="form-select form-select-sm" style="width:150px" onchange="this.form.submit()">
+                                    @foreach (var r in roles) { <option value="@r" selected="@u.Roles.Contains(r)">@r</option> }
+                                </select>
+                            </form>
+                        </td>
+                        <td><span class="badge @(u.IsActive ? "badge-soft-success" : "badge-soft-danger")">@(u.IsActive ? "Active" : "Disabled")</span></td>
+                        <td class="small text-muted">@(u.LastLoginAt?.ToString("MMM dd, HH:mm") ?? "Never")</td>
+                        <td class="text-end">
+                            <form asp-action="ToggleActive" asp-route-id="@u.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">@(u.IsActive ? "Disable" : "Enable")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="newUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title fw-bold">Create User</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small fw-medium">Full Name *</label><input type="text" name="fullName" class="form-control form-control-sm" required /></div>
+                    <div class="mb-2"><label class="form-label small fw-medium">Email *</label><input type="email" name="email" class="form-control form-control-sm" required /></div>
+                    <div class="mb-2"><label class="form-label small fw-medium">Password *</label><input type="password" name="password" class="form-control form-control-sm" required /></div>
+                    <div class="mb-2"><label class="form-label small fw-medium">Job Title</label><input type="text" name="jobTitle" class="form-control form-control-sm" /></div>
+                    <div>
+                        <label class="form-label small fw-medium">Role *</label>
+                        <select name="roleName" class="form-select form-select-sm">
+                            @foreach (var r in roles) { <option value="@r">@r</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Create User</button></div>
+            </form>
+        </div>
+    </div>
+</div>

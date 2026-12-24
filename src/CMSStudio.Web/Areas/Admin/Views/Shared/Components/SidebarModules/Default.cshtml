@@ -1,0 +1,18 @@
+@model List<DynamicModuleListItemDto>
+@{
+    var currentSlug = ViewContext.RouteData.Values["slug"]?.ToString();
+    var groups = Model.GroupBy(m => string.IsNullOrWhiteSpace(m.NavigationGroup) ? "CRM Modules" : m.NavigationGroup);
+}
+@foreach (var grp in groups)
+{
+    <div class="studio-nav-section">@grp.Key</div>
+    @foreach (var mod in grp)
+    {
+        var active = string.Equals(currentSlug, mod.Slug, StringComparison.OrdinalIgnoreCase);
+        <a class="studio-nav-link @(active ? "active" : "")" href="/Admin/Data/@mod.Slug" title="@mod.PluralName">
+            <i class="bi @mod.Icon"></i>
+            <span class="studio-nav-text">@mod.PluralName</span>
+            <span class="studio-nav-badge">@mod.RecordCount</span>
+        </a>
+    }
+}

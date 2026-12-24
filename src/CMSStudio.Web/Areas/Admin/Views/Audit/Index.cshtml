@@ -1,0 +1,45 @@
+@model List<CMSStudio.Domain.Entities.Platform.AuditLog>
+@{
+    ViewData["Title"] = "Audit Log";
+    var q = ViewBag.Search as string;
+    var entity = ViewBag.Entity as string;
+    var entities = ViewBag.Entities as List<string> ?? [];
+}
+<div class="studio-page-header">
+    <div><h1 class="studio-page-title">Immutable Audit Log</h1><p class="text-muted small mb-0">Complete compliance trail of security, CMS, module, and record operations.</p></div>
+</div>
+
+<div class="studio-card p-3 mb-3">
+    <form method="get" class="row g-2">
+        <div class="col-md-5"><input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="Search action, entity, or user..." /></div>
+        <div class="col-md-3">
+            <select name="entity" class="form-select form-select-sm">
+                <option value="">All Entities</option>
+                @foreach (var e in entities) { <option value="@e" selected="@(entity == e)">@e</option> }
+            </select>
+        </div>
+        <div class="col-auto"><button type="submit" class="btn btn-primary btn-sm">Filter</button></div>
+    </form>
+</div>
+
+<div class="studio-card">
+    <div class="table-responsive">
+        <table class="table studio-table small">
+            <thead><tr><th>Timestamp (UTC)</th><th>User</th><th>Action</th><th>Entity</th><th>IP</th><th>Changes</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="6" class="studio-empty">No audit records found.</td></tr> }
+                @foreach (var l in Model)
+                {
+                    <tr>
+                        <td class="text-muted text-nowrap">@l.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="fw-medium">@(l.UserName ?? "system")</td>
+                        <td><span class="badge badge-soft-primary">@l.Action</span></td>
+                        <td>@l.EntityName</td>
+                        <td class="text-muted">@(l.IpAddress ?? "—")</td>
+                        <td><code class="text-muted" style="font-size:.72rem">@(l.ChangesJson?.Length > 110 ? l.ChangesJson[..110] + "..." : l.ChangesJson)</code></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+@model MenuDto
+@{
+    var isFooter = string.Equals(Model.Code, "footer", StringComparison.OrdinalIgnoreCase);
+}
+@if (isFooter)
+{
+    <div class="d-flex flex-wrap gap-3">
+        @foreach (var item in Model.Items)
+        {
+            <a href="@(item.Url ?? "#")" class="text-decoration-none text-secondary small" target="@(item.OpenInNewTab ? "_blank" : null)">@item.Title</a>
+        }
+    </div>
+}
+else
+{
+    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+        @foreach (var item in Model.Items)
+        {
+            if (item.Children.Count > 0)
+            {
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">@item.Title</a>
+                    <ul class="dropdown-menu">
+                        @foreach (var child in item.Children)
+                        {
+                            <li><a class="dropdown-item" href="@(child.Url ?? "#")" target="@(child.OpenInNewTab ? "_blank" : null)">@child.Title</a></li>
+                        }
+                    </ul>
+                </li>
+            }
+            else
+            {
+                <li class="nav-item">
+                    <a class="nav-link" href="@(item.Url ?? "#")" target="@(item.OpenInNewTab ? "_blank" : null)">@item.Title</a>
+                </li>
+            }
+        }
+    </ul>
+}

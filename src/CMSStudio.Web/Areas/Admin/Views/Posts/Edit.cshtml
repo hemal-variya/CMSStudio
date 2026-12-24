@@ -1,0 +1,59 @@
+@model PostDto
+@{
+    var isNew = Model.Id == Guid.Empty;
+    ViewData["Title"] = isNew ? "New Post" : $"Edit {Model.Title}";
+    var cats = ViewBag.Categories as List<CategoryDto> ?? [];
+    var tags = ViewBag.Tags as List<TagDto> ?? [];
+}
+<div class="studio-page-header">
+    <div>
+        <a href="/Admin/Posts" class="small text-muted text-decoration-none">&larr; Back to Posts</a>
+        <h1 class="studio-page-title mt-1">@(isNew ? "New Blog Post" : Model.Title)</h1>
+    </div>
+</div>
+
+<form asp-action="Save" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@(isNew ? Guid.Empty : Model.Id)" />
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="studio-card p-4">
+                <div class="mb-3"><label class="form-label small fw-medium">Title *</label><input type="text" name="Title" value="@Model.Title" class="form-control" required data-slug-source="@(isNew ? "#postSlug" : "")" /></div>
+                <div class="mb-3"><label class="form-label small fw-medium">Slug</label><input type="text" id="postSlug" name="Slug" value="@Model.Slug" class="form-control form-control-sm" /></div>
+                <div class="mb-3"><label class="form-label small fw-medium">Excerpt</label><textarea name="Excerpt" rows="2" class="form-control form-control-sm">@Model.Excerpt</textarea></div>
+                <div class="mb-3"><label class="form-label small fw-medium">Article Content (HTML)</label><textarea name="ContentHtml" rows="12" class="form-control font-monospace small">@Model.ContentHtml</textarea></div>
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label small fw-medium">Meta Title</label><input type="text" name="MetaTitle" value="@Model.MetaTitle" class="form-control form-control-sm" /></div>
+                    <div class="col-md-6"><label class="form-label small fw-medium">Meta Keywords</label><input type="text" name="MetaKeywords" value="@Model.MetaKeywords" class="form-control form-control-sm" /></div>
+                    <div class="col-12"><label class="form-label small fw-medium">Meta Description</label><textarea name="MetaDescription" rows="2" class="form-control form-control-sm">@Model.MetaDescription</textarea></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="studio-card p-3">
+                <h6 class="fw-bold mb-3">Publishing</h6>
+                <div class="mb-3"><label class="form-label small fw-medium">Status</label><select name="Status" class="form-select form-select-sm" asp-for="Status" asp-items="Html.GetEnumSelectList<ContentStatus>()"></select></div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Category</label>
+                    <select name="CategoryId" class="form-select form-select-sm">
+                        <option value="">— Uncategorized —</option>
+                        @foreach (var c in cats) { <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option> }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Tags</label>
+                    <div class="border rounded-2 p-2" style="max-height:160px;overflow-y:auto">
+                        @foreach (var t in tags)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tagIds" value="@t.Id" checked="@Model.TagIds.Contains(t.Id)" id="tag_@t.Id" />
+                                <label class="form-check-label small" for="tag_@t.Id">@t.Name</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-check-lg me-1"></i>Save Post</button>
+            </div>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,58 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — CMS Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/studio.css" asp-append-version="true" />
+</head>
+<body style="font-family:'Inter',sans-serif">
+    <div class="studio-auth-shell">
+        <div class="studio-auth-card">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <span class="studio-brand-mark" style="width:40px;height:40px;font-size:1.25rem"><i class="bi bi-layers-half"></i></span>
+                <div>
+                    <div class="fw-bold fs-5 lh-1">CMS Studio</div>
+                    <div class="text-muted small">Enterprise CMS &amp; Dynamic CRM</div>
+                </div>
+            </div>
+
+            <h1 class="h4 fw-bold mb-1">Welcome back</h1>
+            <p class="text-muted small mb-4">Sign in to manage your content and dynamic modules.</p>
+
+            @if (ViewBag.Error is string err)
+            {
+                <div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-circle me-1"></i>@err</div>
+            }
+
+            <form asp-area="Admin" asp-controller="Account" asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Email address</label>
+                    <input type="email" name="email" class="form-control form-control-lg fs-6" placeholder="admin@cmsstudio.local" required autofocus />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Password</label>
+                    <input type="password" name="password" class="form-control form-control-lg fs-6" placeholder="••••••••" required />
+                </div>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" name="rememberMe" value="true" id="rememberMe" />
+                    <label class="form-check-label small text-muted" for="rememberMe">Keep me signed in</label>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign In</button>
+            </form>
+
+            <div class="mt-4 pt-3 border-top text-center small text-muted">
+                <a href="/" class="text-decoration-none">&larr; Back to public website</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

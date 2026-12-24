@@ -1,0 +1,57 @@
+@model CMSStudio.Infrastructure.Identity.ApplicationUser
+@{
+    ViewData["Title"] = "My Profile";
+    var roles = ViewBag.Roles as IList<string> ?? [];
+    var history = ViewBag.LoginHistory as List<CMSStudio.Domain.Entities.Security.LoginHistory> ?? [];
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title">Profile &amp; Security</h1>
+        <p class="text-muted small mb-0">@Model.Email</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="studio-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Account Summary</h6>
+            <div class="mb-2"><span class="text-muted small">Full Name:</span> <div class="fw-medium">@Model.FullName</div></div>
+            <div class="mb-2"><span class="text-muted small">Job Title:</span> <div class="fw-medium">@(Model.JobTitle ?? "—")</div></div>
+            <div class="mb-2"><span class="text-muted small">Roles:</span>
+                <div class="mt-1">@foreach (var r in roles) { <span class="badge badge-soft-primary me-1">@r</span> }</div>
+            </div>
+            <div><span class="text-muted small">Last Login:</span> <div class="fw-medium">@(Model.LastLoginAt?.ToString("MMM dd, yyyy HH:mm") ?? "—")</div></div>
+        </div>
+        <div class="studio-card p-4">
+            <h6 class="fw-bold mb-3">Change Password</h6>
+            <form asp-action="ChangePassword" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3"><label class="form-label small fw-medium">Current Password</label><input type="password" name="currentPassword" class="form-control" required /></div>
+                <div class="mb-3"><label class="form-label small fw-medium">New Password</label><input type="password" name="newPassword" class="form-control" required /></div>
+                <div class="mb-3"><label class="form-label small fw-medium">Confirm Password</label><input type="password" name="confirmPassword" class="form-control" required /></div>
+                <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="studio-card">
+            <div class="p-3 border-bottom fw-bold">Recent Login Activity</div>
+            <div class="table-responsive">
+                <table class="table studio-table">
+                    <thead><tr><th>Time</th><th>Status</th><th>IP Address</th><th>Details</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in history)
+                        {
+                            <tr>
+                                <td class="small">@h.AttemptedAt.ToString("MMM dd, HH:mm")</td>
+                                <td><span class="badge @(h.Succeeded ? "badge-soft-success" : "badge-soft-danger")">@(h.Succeeded ? "Success" : "Failed")</span></td>
+                                <td class="small text-muted">@(h.IpAddress ?? "—")</td>
+                                <td class="small text-muted">@(h.FailureReason ?? "Signed in")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

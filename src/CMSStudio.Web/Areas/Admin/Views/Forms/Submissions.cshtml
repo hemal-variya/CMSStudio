@@ -1,0 +1,39 @@
+@model List<CMSStudio.Domain.Entities.Platform.FormSubmission>
+@{
+    var form = (FormDefinitionDto)ViewBag.Form;
+    ViewData["Title"] = $"Submissions — {form.Name}";
+}
+<div class="studio-page-header">
+    <div>
+        <a href="/Admin/Forms" class="small text-muted text-decoration-none">&larr; Back to Forms</a>
+        <h1 class="studio-page-title mt-1">@form.Name Submissions (@Model.Count)</h1>
+    </div>
+    <a href="/Admin/Forms/ExportCsv/@form.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Export CSV</a>
+</div>
+<div class="studio-card">
+    <div class="table-responsive">
+        <table class="table studio-table small">
+            <thead>
+                <tr>
+                    <th>Submitted At</th>
+                    @foreach (var f in form.Fields) { <th>@f.Label</th> }
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="@(form.Fields.Count + 2)" class="studio-empty">No submissions yet.</td></tr> }
+                @foreach (var s in Model)
+                {
+                    Dictionary<string, string?> dict;
+                    try { dict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string?>>(s.DataJson) ?? []; }
+                    catch { dict = []; }
+                    <tr>
+                        <td class="text-muted">@s.SubmittedAt.ToString("MMM dd, yyyy HH:mm")</td>
+                        @foreach (var f in form.Fields) { <td>@(dict.GetValueOrDefault(f.Name) ?? "—")</td> }
+                        <td class="text-muted">@(s.SubmitterIp ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

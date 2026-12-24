@@ -1,0 +1,79 @@
+@model FormDefinitionDto
+@{
+    var errors = ViewBag.Errors as List<string> ?? [];
+    var success = ViewBag.SuccessMessage as string;
+    var vals = ViewBag.SubmittedValues as Dictionary<string, string?> ?? new();
+}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="bg-white border rounded-4 p-4 p-md-5 shadow-sm">
+                <h1 class="h3 fw-bold mb-2">@Model.Name</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="text-muted mb-4">@Model.Description</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(success))
+                {
+                    <div class="alert alert-success d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill fs-5"></i>
+                        <span>@success</span>
+                    </div>
+                }
+                else
+                {
+                    @if (errors.Count > 0)
+                    {
+                        <div class="alert alert-danger">
+                            <ul class="mb-0">@foreach (var e in errors) { <li>@e</li> }</ul>
+                        </div>
+                    }
+                    <form method="post" action="/forms/@Model.Slug">
+                        @Html.AntiForgeryToken()
+                        @if (Model.EnableHoneypot)
+                        {
+                            <input type="text" name="_website_url" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true" />
+                        }
+                        @foreach (var f in Model.Fields.OrderBy(x => x.SortOrder))
+                        {
+                            var v = vals.GetValueOrDefault(f.Name);
+                            <div class="mb-3">
+                                <label class="form-label fw-medium">
+                                    @f.Label @if (f.IsRequired) { <span class="text-danger">*</span> }
+                                </label>
+                                @if (f.FieldType == DynamicFieldType.Textarea)
+                                {
+                                    <textarea name="@f.Name" rows="4" class="form-control" placeholder="@f.Placeholder" @(f.IsRequired ? "required" : null)>@v</textarea>
+                                }
+                                else if (f.FieldType == DynamicFieldType.Dropdown && !string.IsNullOrWhiteSpace(f.OptionsCsv))
+                                {
+                                    <select name="@f.Name" class="form-select" @(f.IsRequired ? "required" : null)>
+                                        <option value="">Select...</option>
+                                        @foreach (var opt in f.OptionsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                        {
+                                            <option value="@opt" selected="@(v == opt)">@opt</option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    var inputType = f.FieldType switch
+                                    {
+                                        DynamicFieldType.Email => "email",
+                                        DynamicFieldType.Phone => "tel",
+                                        DynamicFieldType.Date => "date",
+                                        DynamicFieldType.Integer or DynamicFieldType.Decimal => "number",
+                                        _ => "text"
+                                    };
+                                    <input type="@inputType" name="@f.Name" value="@v" class="form-control" placeholder="@f.Placeholder" @(f.IsRequired ? "required" : null) />
+                                }
+                            </div>
+                        }
+                        <button type="submit" class="btn btn-primary px-4">@Model.SubmitButtonText</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

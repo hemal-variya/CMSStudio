@@ -1,0 +1,48 @@
+@model List<AppSettingDto>
+@{
+    ViewData["Title"] = "System Settings";
+    var groups = Model.GroupBy(s => s.Category);
+    var templates = ViewBag.EmailTemplates as List<CMSStudio.Domain.Entities.Platform.EmailTemplate> ?? [];
+}
+<div class="studio-page-header">
+    <div><h1 class="studio-page-title">System Settings</h1><p class="text-muted small mb-0">Application branding, localization, and SMTP email delivery configuration.</p></div>
+</div>
+
+<form asp-action="Save" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-lg-8">
+            @foreach (var grp in groups)
+            {
+                <div class="studio-card p-4 mb-4">
+                    <h6 class="fw-bold mb-3">@grp.Key</h6>
+                    @foreach (var s in grp)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">@s.Key</label>
+                            <input type="@(s.IsSecret ? "password" : "text")" name="cfg_@s.Key" value="@s.Value" class="form-control form-control-sm" placeholder="@(s.IsSecret ? "Leave blank to keep existing secret" : "")" />
+                            @if (!string.IsNullOrWhiteSpace(s.Description))
+                            {
+                                <div class="form-text small">@s.Description</div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            <button type="submit" class="btn btn-primary btn-sm px-4"><i class="bi bi-check-lg me-1"></i>Save All Settings</button>
+        </div>
+        <div class="col-lg-4">
+            <div class="studio-card p-3">
+                <h6 class="fw-bold mb-3">Email Templates</h6>
+                @foreach (var t in templates)
+                {
+                    <div class="border rounded-2 p-2 mb-2 small">
+                        <div class="fw-semibold">@t.Name</div>
+                        <div class="text-muted">@t.Subject</div>
+                        <code style="font-size:.7rem">@t.Code</code>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</form>

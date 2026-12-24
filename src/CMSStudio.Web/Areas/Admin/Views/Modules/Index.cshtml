@@ -1,0 +1,59 @@
+@model List<DynamicModuleListItemDto>
+@{
+    ViewData["Title"] = "Dynamic Module Builder";
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title">Dynamic Module Builder</h1>
+        <p class="text-muted small mb-0">Create custom CRM modules, define fields &amp; relationships, and publish them live to the sidebar — no coding required.</p>
+    </div>
+    <a href="/Admin/Modules/Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Create Module
+    </a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="studio-card studio-empty">
+        <i class="bi bi-boxes"></i>
+        <h5>No dynamic modules yet</h5>
+        <p class="small">Create your first module like Employees, Projects, Leads, Properties, or Inventory.</p>
+        <a href="/Admin/Modules/Create" class="btn btn-primary btn-sm">Create Your First Module</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var mod in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="studio-card p-3 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="studio-kpi-icon badge-soft-primary"><i class="bi @mod.Icon"></i></span>
+                            <div>
+                                <div class="fw-bold">@mod.PluralName</div>
+                                <div class="text-muted" style="font-size:.75rem">/@mod.Slug &middot; @mod.NavigationGroup</div>
+                            </div>
+                        </div>
+                        <span class="badge @(mod.IsPublished ? "badge-soft-success" : "badge-soft-warning")">
+                            @(mod.IsPublished ? "Published" : "Draft")
+                        </span>
+                    </div>
+                    <p class="text-muted small flex-grow-1 mb-3">@(mod.Description ?? "Custom metadata-driven CRM module.")</p>
+                    <div class="d-flex justify-content-between align-items-center small text-muted pb-2 mb-2 border-bottom">
+                        <span><i class="bi bi-input-cursor-text me-1"></i>@mod.FieldCount fields</span>
+                        <span><i class="bi bi-table me-1"></i>@mod.RecordCount records</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="/Admin/Modules/Edit/@mod.Id" class="btn btn-sm btn-outline-primary flex-grow-1"><i class="bi bi-sliders me-1"></i>Configure</a>
+                        @if (mod.IsPublished)
+                        {
+                            <a href="/Admin/Data/@mod.Slug" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-table me-1"></i>Open Data</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

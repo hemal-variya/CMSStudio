@@ -1,0 +1,108 @@
+@model List<WorkflowDto>
+@{
+    ViewData["Title"] = "Workflows";
+    var modules = ViewBag.Modules as List<DynamicModuleListItemDto> ?? [];
+    var executions = ViewBag.Executions as List<CMSStudio.Domain.Entities.Platform.WorkflowExecution> ?? [];
+}
+<div class="studio-page-header">
+    <div><h1 class="studio-page-title">Workflows &amp; Automation</h1><p class="text-muted small mb-0">Trigger automated notifications and emails when CRM records change.</p></div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newWfModal"><i class="bi bi-plus-lg me-1"></i>New Workflow</button>
+</div>
+
+<div class="studio-card mb-4">
+    <div class="table-responsive">
+        <table class="table studio-table">
+            <thead><tr><th>Workflow</th><th>Module</th><th>Trigger</th><th>Action</th><th>Runs</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="7" class="studio-empty">No workflows configured.</td></tr> }
+                @foreach (var w in Model)
+                {
+                    <tr>
+                        <td><div class="fw-semibold">@w.Name</div><div class="small text-muted">@w.Description</div></td>
+                        <td class="small">@w.ModuleName</td>
+                        <td><span class="badge badge-soft-primary">@w.TriggerType</span></td>
+                        <td class="small">@w.ActionType</td>
+                        <td class="small text-muted">@w.ExecutionCount</td>
+                        <td><span class="badge @(w.IsActive ? "badge-soft-success" : "badge-soft-secondary")">@(w.IsActive ? "Active" : "Paused")</span></td>
+                        <td class="text-end text-nowrap">
+                            <form asp-action="Toggle" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@w.Id" />
+                                <input type="hidden" name="isActive" value="@(!w.IsActive)" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">@(w.IsActive ? "Pause" : "Activate")</button>
+                            </form>
+                            <form asp-action="Delete" asp-route-id="@w.Id" method="post" class="d-inline" data-confirm="Delete workflow?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="studio-card">
+    <div class="p-3 border-bottom fw-bold">Recent Executions</div>
+    <div class="table-responsive">
+        <table class="table studio-table small">
+            <thead><tr><th>Time</th><th>Workflow</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody>
+                @if (executions.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-3">No executions yet.</td></tr> }
+                @foreach (var e in executions)
+                {
+                    <tr>
+                        <td class="text-muted">@e.ExecutedAt.ToString("MMM dd, HH:mm:ss")</td>
+                        <td class="fw-medium">@e.Workflow?.Name</td>
+                        <td><span class="badge @(e.Status == WorkflowExecutionStatus.Succeeded ? "badge-soft-success" : e.Status == WorkflowExecutionStatus.Failed ? "badge-soft-danger" : "badge-soft-secondary")">@e.Status</span></td>
+                        <td class="text-muted">@e.Details</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="newWfModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="Save" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title fw-bold">Create Workflow</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small fw-medium">Name *</label><input type="text" name="Name" class="form-control form-control-sm" required /></div>
+                    <div class="mb-2"><label class="form-label small fw-medium">Description</label><input type="text" name="Description" class="form-control form-control-sm" /></div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-medium">Module</label>
+                            <select name="DynamicModuleId" class="form-select form-select-sm">
+                                <option value="">All Modules</option>
+                                @foreach (var m in modules) { <option value="@m.Id">@m.PluralName</option> }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-medium">Trigger</label>
+                            <select name="TriggerType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<WorkflowTriggerType>()"></select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-4"><input type="text" name="ConditionField" class="form-control form-control-sm" placeholder="Field (opt.)" /></div>
+                        <div class="col-4"><select name="ConditionOperator" class="form-select form-select-sm"><option>Equals</option><option>Contains</option><option>GreaterThan</option><option>NotEquals</option></select></div>
+                        <div class="col-4"><input type="text" name="ConditionValue" class="form-control form-control-sm" placeholder="Value" /></div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Action</label>
+                        <select name="ActionType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<WorkflowActionType>()"></select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Action Config JSON</label>
+                        <input type="text" name="ActionConfigJson" value='{"message":"Record updated: {title} ({number})"}' class="form-control form-control-sm font-monospace" />
+                    </div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="IsActive" value="true" checked id="wfActive" /><label class="form-check-label small" for="wfActive">Active</label></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Save Workflow</button></div>
+            </form>
+        </div>
+    </div>
+</div>

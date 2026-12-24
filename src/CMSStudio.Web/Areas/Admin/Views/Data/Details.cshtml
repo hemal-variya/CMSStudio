@@ -1,0 +1,132 @@
+@model DynamicRecordDto
+@{
+    var module = (DynamicModuleDetailDto)ViewBag.Module;
+    bool canEdit = ViewBag.CanEdit ?? false;
+    bool canDelete = ViewBag.CanDelete ?? false;
+    ViewData["Title"] = Model.DisplayTitle;
+}
+<div class="studio-page-header">
+    <div>
+        <a href="/Admin/Data/@module.Slug" class="small text-muted text-decoration-none">&larr; Back to @module.PluralName</a>
+        <h1 class="studio-page-title mt-1">@Model.DisplayTitle <span class="badge badge-soft-secondary fs-6 align-middle ms-2">@Model.RecordNumber</span></h1>
+        <div class="text-muted small">Created @Model.CreatedAt.ToString("MMM dd, yyyy HH:mm") by @(Model.CreatedBy ?? "system")</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (canEdit)
+        {
+            <a href="/Admin/Data/@module.Slug/Edit/@Model.Id" class="btn btn-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+        }
+        @if (canDelete)
+        {
+            <form method="post" action="/Admin/Data/@module.Slug/Delete/@Model.Id" data-confirm="Delete '@Model.DisplayTitle'?">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="studio-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Record Details</h6>
+            <div class="row g-3">
+                @foreach (var f in module.Fields.Where(x => x.IsVisible).OrderBy(x => x.SortOrder))
+                {
+                    var dv = Model.DisplayValues.GetValueOrDefault(f.Name);
+                    var raw = Model.Values.GetValueOrDefault(f.Name);
+                    <div class="col-md-@(f.ColumnSpan >= 10 ? 12 : 6)">
+                        <div class="text-muted small">@f.Label</div>
+                        <div class="fw-medium">
+                            @if (f.FieldType is DynamicFieldType.Lookup or DynamicFieldType.Relation && Guid.TryParse(raw, out var relId) && f.TargetModuleId.HasValue)
+                            {
+                                var targetSlug = module.Relationships.FirstOrDefault(r => r.TargetModuleId == f.TargetModuleId.Value)?.TargetModuleSlug;
+                                if (!string.IsNullOrEmpty(targetSlug))
+                                {
+                                    <a href="/Admin/Data/@targetSlug/Details/@relId" class="text-decoration-none">@(dv ?? raw) <i class="bi bi-box-arrow-up-right small"></i></a>
+                                }
+                                else { @(dv ?? "—") }
+                            }
+                            else if (f.FieldType == DynamicFieldType.Email && !string.IsNullOrWhiteSpace(dv))
+                            {
+                                <a href="mailto:@dv" class="text-decoration-none">@dv</a>
+                            }
+                            else if (f.FieldType == DynamicFieldType.Url && !string.IsNullOrWhiteSpace(dv))
+                            {
+                                <a href="@dv" target="_blank" rel="noopener noreferrer" class="text-decoration-none">@dv</a>
+                            }
+                            else
+                            {
+                                @(string.IsNullOrWhiteSpace(dv) ? "—" : dv)
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Related Records -->
+        @foreach (var grp in Model.RelatedGroups)
+        {
+            <div class="studio-card mb-4">
+                <div class="p-3 border-bottom fw-bold d-flex justify-content-between align-items-center">
+                    <span><i class="bi @grp.ModuleIcon me-2 text-primary"></i>Related @grp.ModuleName (@grp.Records.Count)</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table studio-table">
+                        <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Created</th></tr></thead>
+                        <tbody>
+                            @foreach (var rel in grp.Records)
+                            {
+                                <tr>
+                                    <td class="small text-muted">@rel.RecordNumber</td>
+                                    <td><a href="/Admin/Data/@grp.ModuleSlug/Details/@rel.Id" class="fw-semibold text-decoration-none">@rel.DisplayTitle</a></td>
+                                    <td>@if (!string.IsNullOrEmpty(rel.Status)) { <span class="badge badge-soft-primary">@rel.Status</span> }</td>
+                                    <td class="small text-muted">@rel.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Attachments -->
+        <div class="studio-card p-3 mb-4">
+            <h6 class="fw-bold mb-3">Attachments (@Model.Attachments.Count)</h6>
+            @foreach (var a in Model.Attachments)
+            {
+                <div class="d-flex justify-content-between align-items-center border rounded-2 px-2 py-1 mb-2 small">
+                    <a href="@a.PublicUrl" target="_blank" class="text-decoration-none text-truncate me-2"><i class="bi bi-paperclip me-1"></i>@a.FileName</a>
+                    <span class="text-muted text-nowrap">@(Math.Round(a.SizeBytes / 1024.0, 1)) KB</span>
+                </div>
+            }
+            @if (canEdit)
+            {
+                <form method="post" enctype="multipart/form-data" action="/Admin/Data/@module.Slug/Attach/@Model.Id" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <input type="file" name="file" class="form-control form-control-sm mb-2" required />
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">Upload Attachment</button>
+                </form>
+            }
+        </div>
+
+        <!-- History -->
+        <div class="studio-card p-3">
+            <h6 class="fw-bold mb-3">Record History</h6>
+            @if (Model.History.Count == 0)
+            {
+                <div class="text-muted small">No history recorded.</div>
+            }
+            @foreach (var h in Model.History)
+            {
+                <div class="border-start border-2 border-primary ps-3 mb-3 small">
+                    <div class="fw-semibold">@h.Action</div>
+                    <div class="text-muted">@(h.PerformedBy ?? "system") &middot; @h.PerformedAt.ToString("MMM dd, HH:mm")</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

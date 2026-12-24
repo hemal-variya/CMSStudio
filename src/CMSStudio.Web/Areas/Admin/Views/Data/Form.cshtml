@@ -1,0 +1,131 @@
+@model DynamicRecordDto
+@{
+    var module = (DynamicModuleDetailDto)ViewBag.Module;
+    var lookups = ViewBag.LookupOptions as Dictionary<Guid, List<LookupOptionDto>> ?? new();
+    var errors = ViewBag.Errors as List<string> ?? [];
+    var isNew = Model.Id == Guid.Empty;
+    ViewData["Title"] = isNew ? $"New {module.DisplayName}" : $"Edit {Model.DisplayTitle}";
+    var sections = module.Fields.Where(f => f.IsVisible).OrderBy(f => f.SortOrder).GroupBy(f => string.IsNullOrWhiteSpace(f.SectionName) ? "General" : f.SectionName);
+}
+<div class="studio-page-header">
+    <div>
+        <a href="/Admin/Data/@module.Slug" class="small text-muted text-decoration-none">&larr; Back to @module.PluralName</a>
+        <h1 class="studio-page-title mt-1">@(isNew ? $"Create {module.DisplayName}" : $"Edit {Model.DisplayTitle}")</h1>
+    </div>
+</div>
+
+@if (errors.Count > 0)
+{
+    <div class="alert alert-danger">
+        <div class="fw-semibold small mb-1">Please fix the following errors:</div>
+        <ul class="mb-0 small">@foreach (var e in errors) { <li>@e</li> }</ul>
+    </div>
+}
+
+<form method="post" action="/Admin/Data/@module.Slug/Save" class="studio-card p-4">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@(isNew ? "" : Model.Id.ToString())" />
+
+    @foreach (var sec in sections)
+    {
+        <h6 class="fw-bold text-uppercase small text-muted mb-3 pb-2 border-bottom">@sec.Key</h6>
+        <div class="row g-3 mb-4">
+            @foreach (var f in sec)
+            {
+                var val = Model.Values.GetValueOrDefault(f.Name) ?? (isNew ? f.DefaultValue : null);
+                var col = Math.Clamp(f.ColumnSpan, 2, 12);
+                <div class="col-md-@col">
+                    <label class="form-label small fw-medium">
+                        @f.Label @if (f.IsRequired) { <span class="text-danger">*</span> }
+                    </label>
+
+                    @if (f.FieldType is DynamicFieldType.AutoNumber or DynamicFieldType.Formula)
+                    {
+                        <input type="text" class="form-control form-control-sm bg-body-tertiary" value="@(val ?? "(Auto-generated)")" readonly />
+                    }
+                    else if (f.FieldType is DynamicFieldType.Textarea or DynamicFieldType.RichText)
+                    {
+                        <textarea name="@f.Name" rows="3" class="form-control form-control-sm" placeholder="@f.Placeholder" @(f.IsRequired ? "required" : null) @(f.IsReadOnly ? "readonly" : null)>@val</textarea>
+                    }
+                    else if (f.FieldType == DynamicFieldType.Dropdown)
+                    {
+                        <select name="@f.Name" class="form-select form-select-sm" @(f.IsRequired ? "required" : null)>
+                            <option value="">— Select —</option>
+                            @foreach (var o in f.Options)
+                            {
+                                <option value="@o.Value" selected="@(string.Equals(val, o.Value, StringComparison.OrdinalIgnoreCase))">@o.Label</option>
+                            }
+                        </select>
+                    }
+                    else if (f.FieldType == DynamicFieldType.MultiSelect)
+                    {
+                        var selectedSet = (val ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        <select name="@f.Name" class="form-select form-select-sm" multiple size="3">
+                            @foreach (var o in f.Options)
+                            {
+                                <option value="@o.Value" selected="@selectedSet.Contains(o.Value)">@o.Label</option>
+                            }
+                        </select>
+                    }
+                    else if (f.FieldType == DynamicFieldType.Radio)
+                    {
+                        <div class="d-flex flex-wrap gap-3 pt-1">
+                            @foreach (var o in f.Options)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="@f.Name" value="@o.Value" checked="@(string.Equals(val, o.Value, StringComparison.OrdinalIgnoreCase))" />
+                                    <label class="form-check-label small">@o.Label</label>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else if (f.FieldType is DynamicFieldType.Boolean or DynamicFieldType.Checkbox)
+                    {
+                        var isChecked = string.Equals(val, "true", StringComparison.OrdinalIgnoreCase);
+                        <div class="form-check form-switch pt-1">
+                            <input class="form-check-input" type="checkbox" name="@f.Name" value="true" checked="@isChecked" />
+                            <label class="form-check-label small">@(f.HelpText ?? "Yes")</label>
+                        </div>
+                    }
+                    else if (f.FieldType is DynamicFieldType.Lookup or DynamicFieldType.Relation && f.TargetModuleId.HasValue)
+                    {
+                        var items = lookups.GetValueOrDefault(f.TargetModuleId.Value) ?? [];
+                        <select name="@f.Name" class="form-select form-select-sm" @(f.IsRequired ? "required" : null)>
+                            <option value="">— Select @(f.TargetModuleName ?? "Record") —</option>
+                            @foreach (var item in items)
+                            {
+                                <option value="@item.Id" selected="@(string.Equals(val, item.Id.ToString(), StringComparison.OrdinalIgnoreCase))">@item.Title (@item.RecordNumber)</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        var typeAttr = f.FieldType switch
+                        {
+                            DynamicFieldType.Email => "email",
+                            DynamicFieldType.Phone => "tel",
+                            DynamicFieldType.Url => "url",
+                            DynamicFieldType.Integer or DynamicFieldType.Decimal or DynamicFieldType.Currency => "number",
+                            DynamicFieldType.Date => "date",
+                            DynamicFieldType.DateTime => "datetime-local",
+                            _ => "text"
+                        };
+                        var stepAttr = f.FieldType is DynamicFieldType.Decimal or DynamicFieldType.Currency ? "0.01" : null;
+                        <input type="@typeAttr" step="@stepAttr" name="@f.Name" value="@val" class="form-control form-control-sm" placeholder="@f.Placeholder"
+                               @(f.IsRequired ? "required" : null) @(f.IsReadOnly ? "readonly" : null) maxlength="@f.MaxLength" min="@f.MinValue" max="@f.MaxValue" />
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(f.HelpText) && f.FieldType is not DynamicFieldType.Boolean and not DynamicFieldType.Checkbox)
+                    {
+                        <div class="form-text small">@f.HelpText</div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <div class="d-flex gap-2 pt-3 border-top">
+        <button type="submit" class="btn btn-primary btn-sm px-4"><i class="bi bi-check-lg me-1"></i>Save @module.DisplayName</button>
+        <a href="/Admin/Data/@module.Slug" class="btn btn-outline-secondary btn-sm">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,188 @@
+@model DashboardSummaryDto
+@{
+    ViewData["Title"] = "Dashboard";
+    var days = (int)(ViewBag.Days ?? 30);
+    var labelsJson = System.Text.Json.JsonSerializer.Serialize(Model.RecordsByModule.Select(x => x.Label));
+    var valuesJson = System.Text.Json.JsonSerializer.Serialize(Model.RecordsByModule.Select(x => x.Value));
+    var trendLabelsJson = System.Text.Json.JsonSerializer.Serialize(Model.ContentPublishingTrend.Select(x => x.Label));
+    var trendValuesJson = System.Text.Json.JsonSerializer.Serialize(Model.ContentPublishingTrend.Select(x => x.Value));
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title">Studio Dashboard</h1>
+        <p class="text-muted small mb-0">Live overview across your CMS content, dynamic CRM modules, and automation.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="get" class="d-flex gap-2">
+            <select name="days" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="7" selected="@(days == 7)">Last 7 days</option>
+                <option value="30" selected="@(days == 30)">Last 30 days</option>
+                <option value="90" selected="@(days == 90)">Last 90 days</option>
+                <option value="365" selected="@(days == 365)">Last 12 months</option>
+            </select>
+        </form>
+        <a href="/Admin/Modules/Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>New Module</a>
+        <a href="/Admin/Pages/Create" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-earmark-plus me-1"></i>New Page</a>
+    </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="studio-card studio-kpi-card">
+            <div>
+                <div class="studio-kpi-label">Published Pages</div>
+                <div class="studio-kpi-value">@Model.PublishedPages</div>
+                <div class="text-muted" style="font-size:.75rem">@Model.DraftPages draft &middot; @Model.TotalPages total</div>
+            </div>
+            <div class="studio-kpi-icon badge-soft-primary"><i class="bi bi-file-earmark-richtext"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="studio-card studio-kpi-card">
+            <div>
+                <div class="studio-kpi-label">Blog Posts</div>
+                <div class="studio-kpi-value">@Model.PublishedPosts</div>
+                <div class="text-muted" style="font-size:.75rem">@Model.TotalPosts total &middot; @Model.TotalMediaFiles media files</div>
+            </div>
+            <div class="studio-kpi-icon badge-soft-success"><i class="bi bi-journal-text"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="studio-card studio-kpi-card">
+            <div>
+                <div class="studio-kpi-label">Dynamic Modules</div>
+                <div class="studio-kpi-value">@Model.PublishedModules</div>
+                <div class="text-muted" style="font-size:.75rem">@Model.TotalModules total configured</div>
+            </div>
+            <div class="studio-kpi-icon badge-soft-warning"><i class="bi bi-boxes"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="studio-card studio-kpi-card">
+            <div>
+                <div class="studio-kpi-label">CRM Records</div>
+                <div class="studio-kpi-value">@Model.TotalRecords</div>
+                <div class="text-muted" style="font-size:.75rem">@Model.ActiveWorkflows workflows &middot; @Model.TotalFormSubmissions submissions</div>
+            </div>
+            <div class="studio-kpi-icon badge-soft-secondary"><i class="bi bi-database"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="studio-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Records by Dynamic Module</h6>
+                <a href="/Admin/Reports" class="small text-decoration-none">Open Reports &rarr;</a>
+            </div>
+            <div style="height:260px"><canvas id="recordsByModuleChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="studio-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Activity &amp; Publishing Trend</h6>
+                <span class="badge badge-soft-primary">Last @days days</span>
+            </div>
+            <div style="height:260px"><canvas id="activityTrendChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="studio-card h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Recent CRM Records</h6>
+                <a href="/Admin/Modules" class="small text-decoration-none">Manage Modules</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table studio-table">
+                    <thead><tr><th>Record</th><th>Module</th><th>Status</th><th>Created</th></tr></thead>
+                    <tbody>
+                        @if (Model.RecentRecords.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4">No records yet.</td></tr>
+                        }
+                        @foreach (var r in Model.RecentRecords)
+                        {
+                            <tr>
+                                <td>
+                                    <a href="/Admin/Data/@r.ModuleSlug/Details/@r.Id" class="fw-semibold text-decoration-none">@r.DisplayTitle</a>
+                                    <div class="text-muted" style="font-size:.72rem">@r.RecordNumber</div>
+                                </td>
+                                <td><i class="bi @r.ModuleIcon me-1 text-muted"></i>@r.ModuleName</td>
+                                <td>@if (!string.IsNullOrEmpty(r.Status)) { <span class="badge badge-soft-primary">@r.Status</span> }</td>
+                                <td class="text-muted small">@r.CreatedAt.ToString("MMM dd")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="studio-card h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Recent Activity</h6>
+                <a href="/Admin/Audit" class="small text-decoration-none">Audit Log</a>
+            </div>
+            <div class="p-3">
+                @if (Model.RecentActivities.Count == 0)
+                {
+                    <div class="text-center text-muted py-4 small">No activity recorded yet.</div>
+                }
+                @foreach (var a in Model.RecentActivities)
+                {
+                    <div class="d-flex gap-3 mb-3">
+                        <span class="rounded-circle bg-body-tertiary border d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:32px;height:32px">
+                            <i class="bi @a.Icon small text-primary"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="small fw-medium">@a.Summary</div>
+                            <div class="text-muted" style="font-size:.72rem">@(a.UserName ?? "system") &middot; @a.CreatedAt.ToString("MMM dd, HH:mm")</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    new Chart(document.getElementById('recordsByModuleChart'), {
+        type: 'bar',
+        data: {
+            labels: @Html.Raw(labelsJson),
+            datasets: [{
+                label: 'Records',
+                data: @Html.Raw(valuesJson),
+                backgroundColor: '#2563eb',
+                borderRadius: 6,
+                maxBarThickness: 48
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+    new Chart(document.getElementById('activityTrendChart'), {
+        type: 'line',
+        data: {
+            labels: @Html.Raw(trendLabelsJson),
+            datasets: [{
+                label: 'Items Created',
+                data: @Html.Raw(trendValuesJson),
+                borderColor: '#0ea5e9',
+                backgroundColor: 'rgba(14,165,233,0.12)',
+                fill: true,
+                tension: 0.35
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+</script>
+}

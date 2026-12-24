@@ -1,0 +1,236 @@
+@model PagedResult<DynamicRecordDto>
+@{
+    var module = (DynamicModuleDetailDto)ViewBag.Module;
+    var opts = (QueryOptions)ViewBag.Options;
+    var lookups = ViewBag.LookupOptions as Dictionary<Guid, List<LookupOptionDto>> ?? new();
+    var gridFields = module.Fields.Where(f => f.ShowInGrid && f.IsVisible).OrderBy(f => f.GridOrder).ThenBy(f => f.SortOrder).Take(8).ToList();
+    var filterFields = module.Fields.Where(f => f.IsFilterable).Take(4).ToList();
+    bool canCreate = ViewBag.CanCreate ?? false;
+    bool canEdit = ViewBag.CanEdit ?? false;
+    bool canDelete = ViewBag.CanDelete ?? false;
+    bool canExport = ViewBag.CanExport ?? false;
+    bool canImport = ViewBag.CanImport ?? false;
+    ViewData["Title"] = module.PluralName;
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title"><i class="bi @module.Icon me-2 text-primary"></i>@module.PluralName</h1>
+        <p class="text-muted small mb-0">@(module.Description ?? $"Manage {module.PluralName.ToLowerInvariant()} records.") &middot; @Model.TotalCount total</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (canImport)
+        {
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#importCsvModal">
+                <i class="bi bi-upload me-1"></i>Import CSV
+            </button>
+        }
+        @if (canExport)
+        {
+            <a href="/Admin/Data/@module.Slug/ExportCsv?q=@opts.Search" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-download me-1"></i>Export CSV
+            </a>
+        }
+        <a href="/Admin/Modules/Edit/@module.Id" class="btn btn-outline-secondary btn-sm" title="Configure module fields">
+            <i class="bi bi-sliders"></i>
+        </a>
+        @if (canCreate)
+        {
+            <a href="/Admin/Data/@module.Slug/Create" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>New @module.DisplayName
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="studio-card p-3 mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Search</label>
+            <input type="text" name="q" value="@opts.Search" class="form-control form-control-sm" placeholder="Search @module.PluralName.ToLowerInvariant()..." />
+        </div>
+        @foreach (var ff in filterFields)
+        {
+            var fKey = $"f_{ff.Name}";
+            var fVal = opts.Filters.GetValueOrDefault(ff.Name);
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">@ff.Label</label>
+                @if (ff.FieldType is DynamicFieldType.Dropdown or DynamicFieldType.Radio)
+                {
+                    <select name="@fKey" class="form-select form-select-sm">
+                        <option value="">All</option>
+                        @foreach (var o in ff.Options)
+                        {
+                            <option value="@o.Value" selected="@(fVal == o.Value)">@o.Label</option>
+                        }
+                    </select>
+                }
+                else if (ff.FieldType is DynamicFieldType.Lookup or DynamicFieldType.Relation && ff.TargetModuleId.HasValue && lookups.TryGetValue(ff.TargetModuleId.Value, out var optsList))
+                {
+                    <select name="@fKey" class="form-select form-select-sm">
+                        <option value="">All</option>
+                        @foreach (var lo in optsList)
+                        {
+                            <option value="@lo.Id" selected="@(fVal == lo.Id.ToString())">@lo.Title</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input type="text" name="@fKey" value="@fVal" class="form-control form-control-sm" />
+                }
+            </div>
+        }
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Filter</button>
+            <a href="/Admin/Data/@module.Slug" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Bar -->
+@if (canDelete)
+{
+    <form id="bulkDeleteForm" method="post" action="/Admin/Data/@module.Slug/BulkDelete" data-confirm="Delete selected records?">
+        @Html.AntiForgeryToken()
+        <div data-bulk-bar class="alert alert-warning d-none d-flex justify-content-between align-items-center py-2 mb-3">
+            <span class="small fw-medium"><span data-bulk-count>0</span> record(s) selected</span>
+            <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete Selected</button>
+        </div>
+
+        <div class="studio-card">
+            <div class="table-responsive">
+                <table class="table studio-table">
+                    <thead>
+                        <tr>
+                            <th style="width:36px"><input type="checkbox" class="form-check-input" data-check-all /></th>
+                            <th><a href="?q=@opts.Search&sortBy=recordNumber&sortDir=@(opts.SortDirection == "asc" ? "desc" : "asc")" class="text-decoration-none text-reset">ID</a></th>
+                            @foreach (var f in gridFields)
+                            {
+                                <th>@f.Label</th>
+                            }
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr><td colspan="@(gridFields.Count + 3)" class="studio-empty"><i class="bi @module.Icon"></i><div>No @module.PluralName.ToLowerInvariant() found.</div></td></tr>
+                        }
+                        @foreach (var r in Model.Items)
+                        {
+                            <tr>
+                                <td><input type="checkbox" class="form-check-input" name="ids" value="@r.Id" data-row-check /></td>
+                                <td class="small text-muted fw-medium">@r.RecordNumber</td>
+                                @foreach (var f in gridFields)
+                                {
+                                    var val = r.DisplayValues.GetValueOrDefault(f.Name);
+                                    <td>
+                                        @if (f.IsPrimaryTitle)
+                                        {
+                                            <a href="/Admin/Data/@module.Slug/Details/@r.Id" class="fw-semibold text-decoration-none">@val</a>
+                                        }
+                                        else if (f.Name.Equals("status", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(val))
+                                        {
+                                            <span class="badge badge-soft-primary">@val</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="small">@(string.IsNullOrEmpty(val) ? "—" : val)</span>
+                                        }
+                                    </td>
+                                }
+                                <td class="text-end text-nowrap">
+                                    <a href="/Admin/Data/@module.Slug/Details/@r.Id" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View"><i class="bi bi-eye"></i></a>
+                                    @if (canEdit)
+                                    {
+                                        <a href="/Admin/Data/@module.Slug/Edit/@r.Id" class="btn btn-sm btn-outline-primary py-0 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <div class="p-3 border-top d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Page @Model.Page of @Model.TotalPages (@Model.TotalCount records)</span>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                            <a class="page-link" href="?q=@opts.Search&page=@(Model.Page - 1)">Prev</a>
+                        </li>
+                        <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                            <a class="page-link" href="?q=@opts.Search&page=@(Model.Page + 1)">Next</a>
+                        </li>
+                    </ul>
+                </div>
+            }
+        </div>
+    </form>
+}
+else
+{
+    <div class="studio-card">
+        <div class="table-responsive">
+            <table class="table studio-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        @foreach (var f in gridFields) { <th>@f.Label</th> }
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="@(gridFields.Count + 2)" class="studio-empty"><i class="bi @module.Icon"></i><div>No records found.</div></td></tr>
+                    }
+                    @foreach (var r in Model.Items)
+                    {
+                        <tr>
+                            <td class="small text-muted">@r.RecordNumber</td>
+                            @foreach (var f in gridFields)
+                            {
+                                var val = r.DisplayValues.GetValueOrDefault(f.Name);
+                                <td>
+                                    @if (f.IsPrimaryTitle) { <a href="/Admin/Data/@module.Slug/Details/@r.Id" class="fw-semibold text-decoration-none">@val</a> }
+                                    else { <span class="small">@(string.IsNullOrEmpty(val) ? "—" : val)</span> }
+                                </td>
+                            }
+                            <td class="text-end">
+                                <a href="/Admin/Data/@module.Slug/Details/@r.Id" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-eye"></i></a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (canImport)
+{
+    <div class="modal fade" id="importCsvModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" enctype="multipart/form-data" action="/Admin/Data/@module.Slug/ImportCsv">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Import @module.PluralName from CSV</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted">Match column headers to field names or labels: <code>@string.Join(", ", module.Fields.Where(f => f.FieldType is not DynamicFieldType.AutoNumber and not DynamicFieldType.Formula).Select(f => f.Label))</code></p>
+                        <input type="file" name="file" accept=".csv,text/csv" class="form-control" required />
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Upload &amp; Import</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

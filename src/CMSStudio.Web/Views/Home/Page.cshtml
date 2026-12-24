@@ -1,0 +1,48 @@
+@model PageDto
+@{
+    ViewData["Title"] = Model.Title;
+}
+@if (Model.IsHomePage)
+{
+    <section class="public-hero">
+        <div class="container">
+            <div class="col-lg-8">
+                <span class="badge bg-primary bg-opacity-25 text-white border border-primary border-opacity-50 mb-3 px-3 py-2">ASP.NET Core 10 &middot; Clean Architecture</span>
+                <h1 class="display-5 fw-bold mb-3">@Model.Title</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.Summary))
+                {
+                    <p class="lead text-white-50 mb-4">@Model.Summary</p>
+                }
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="/Admin/Dashboard" class="btn btn-primary btn-lg px-4">Open Admin Studio</a>
+                    <a href="/blog" class="btn btn-outline-light btn-lg px-4">Read the Blog</a>
+                </div>
+            </div>
+        </div>
+    </section>
+    <div class="container py-5">
+        @Html.Raw(Model.ContentHtml)
+    </div>
+}
+else
+{
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <article class="bg-white border rounded-4 p-4 p-md-5 shadow-sm">
+                    @if (!string.IsNullOrWhiteSpace(Model.FeaturedImageUrl))
+                    {
+                        <img src="@Model.FeaturedImageUrl" alt="@Model.Title" class="img-fluid rounded-3 mb-4" />
+                    }
+                    <h1 class="fw-bold mb-2">@Model.Title</h1>
+                    @if (!string.IsNullOrWhiteSpace(Model.Summary))
+                    {
+                        <p class="lead text-muted mb-4">@Model.Summary</p>
+                    }
+                    <hr />
+                    <div class="mt-4">@Html.Raw(Model.ContentHtml)</div>
+                </article>
+            </div>
+        </div>
+    </div>
+}

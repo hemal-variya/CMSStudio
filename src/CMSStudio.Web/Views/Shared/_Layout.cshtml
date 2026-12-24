@@ -1,0 +1,69 @@
+@{
+    var metaTitle = ViewData["MetaTitle"]?.ToString() ?? "CMS Studio";
+    var metaDesc = ViewData["MetaDescription"]?.ToString() ?? "One Platform. Unlimited Modules. Complete Content Control.";
+    var metaKeywords = ViewData["MetaKeywords"]?.ToString();
+    var ogImage = ViewData["OgImage"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@metaTitle</title>
+    <meta name="description" content="@metaDesc" />
+    @if (!string.IsNullOrWhiteSpace(metaKeywords))
+    {
+        <meta name="keywords" content="@metaKeywords" />
+    }
+    <meta property="og:title" content="@metaTitle" />
+    <meta property="og:description" content="@metaDesc" />
+    <meta property="og:type" content="website" />
+    @if (!string.IsNullOrWhiteSpace(ogImage))
+    {
+        <meta property="og:image" content="@ogImage" />
+    }
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/studio.css" asp-append-version="true" />
+</head>
+<body style="font-family:'Inter',sans-serif" class="d-flex flex-column min-vh-100 bg-light">
+    <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-2">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+                <span class="studio-brand-mark"><i class="bi bi-layers-half"></i></span>
+                <span>CMS Studio</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="publicNav">
+                @await Component.InvokeAsync("PublicMenu", new { code = "header" })
+                <div class="d-flex gap-2">
+                    <a href="/Admin/Dashboard" class="btn btn-primary btn-sm px-3">
+                        <i class="bi bi-speedometer2 me-1"></i>Admin Studio
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="public-footer mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white fw-bold">CMS Studio</div>
+                <div class="small">One Platform. Unlimited Modules. Complete Content Control.</div>
+            </div>
+            @await Component.InvokeAsync("PublicMenu", new { code = "footer" })
+            <div class="small">&copy; @DateTime.UtcNow.Year CMS Studio</div>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

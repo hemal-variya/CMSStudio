@@ -1,0 +1,74 @@
+@model List<FormDefinitionDto>
+@{
+    ViewData["Title"] = "Form Builder";
+    var modules = ViewBag.Modules as List<DynamicModuleListItemDto> ?? [];
+}
+<div class="studio-page-header">
+    <div><h1 class="studio-page-title">Form Builder</h1><p class="text-muted small mb-0">Build public contact &amp; intake forms that flow directly into your CRM modules.</p></div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newFormModal"><i class="bi bi-plus-lg me-1"></i>New Form</button>
+</div>
+
+<div class="row g-3">
+    @foreach (var f in Model)
+    {
+        <div class="col-md-6 col-xl-4">
+            <div class="studio-card p-3 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h6 class="fw-bold mb-0">@f.Name</h6>
+                        <code class="small text-muted">/forms/@f.Slug</code>
+                    </div>
+                    <span class="badge @(f.IsPublished ? "badge-soft-success" : "badge-soft-warning")">@(f.IsPublished ? "Live" : "Draft")</span>
+                </div>
+                <p class="small text-muted flex-grow-1">@f.Description</p>
+                <div class="small text-muted mb-3">
+                    <span><i class="bi bi-inbox me-1"></i>@f.SubmissionCount submissions</span>
+                    @if (!string.IsNullOrEmpty(f.TargetModuleName)) { <span class="ms-2">&rarr; @f.TargetModuleName</span> }
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/Admin/Forms/Submissions/@f.Id" class="btn btn-sm btn-primary flex-grow-1">Submissions</a>
+                    <a href="/forms/@f.Slug" target="_blank" class="btn btn-sm btn-outline-secondary">Open</a>
+                    <form asp-action="Delete" asp-route-id="@f.Id" method="post" data-confirm="Delete form?">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="newFormModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-action="Save" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title fw-bold">Create Form</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label small fw-medium">Form Name *</label><input type="text" name="Name" class="form-control form-control-sm" required data-slug-source="#formSlug" /></div>
+                        <div class="col-md-6"><label class="form-label small fw-medium">Slug</label><input type="text" id="formSlug" name="Slug" class="form-control form-control-sm" /></div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Sync Submissions to CRM Module</label>
+                            <select name="TargetModuleId" class="form-select form-select-sm">
+                                <option value="">— Store submissions only —</option>
+                                @foreach (var m in modules) { <option value="@m.Id">@m.PluralName</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-6"><label class="form-label small fw-medium">Button Text</label><input type="text" name="SubmitButtonText" value="Submit" class="form-control form-control-sm" /></div>
+                        <div class="col-12"><label class="form-label small fw-medium">Description</label><input type="text" name="Description" class="form-control form-control-sm" /></div>
+                        <div class="col-12">
+                            <label class="form-label small fw-medium">Fields (one per line: <code>Label|Type|required|target_field</code>)</label>
+                            <textarea name="fieldsRaw" rows="5" class="form-control form-control-sm font-monospace">Full Name|Text|required|lead_name
+Email|Email|required|email
+Phone|Phone||phone
+Message|Textarea|required|notes</textarea>
+                        </div>
+                        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="IsPublished" value="true" checked id="formPub" /><label class="form-check-label small" for="formPub">Publish immediately</label></div></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Save Form</button></div>
+            </form>
+        </div>
+    </div>
+</div>

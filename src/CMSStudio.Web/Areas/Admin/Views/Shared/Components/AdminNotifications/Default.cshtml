@@ -1,0 +1,39 @@
+@model (int UnreadCount, List<NotificationDto> Items)
+<div class="dropdown">
+    <button class="btn btn-sm btn-outline-secondary border-0 position-relative rounded-circle" style="width:36px;height:36px" data-bs-toggle="dropdown" title="Notifications">
+        <i class="bi bi-bell"></i>
+        @if (Model.UnreadCount > 0)
+        {
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:.6rem">@(Model.UnreadCount > 9 ? "9+" : Model.UnreadCount)</span>
+        }
+    </button>
+    <div class="dropdown-menu dropdown-menu-end shadow-lg p-0" style="width:320px">
+        <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+            <span class="fw-semibold small">Notifications</span>
+            @if (Model.UnreadCount > 0)
+            {
+                <form asp-area="Admin" asp-controller="Dashboard" asp-action="MarkNotificationsRead" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+                </form>
+            }
+        </div>
+        <div style="max-height:280px;overflow-y:auto">
+            @if (Model.Items.Count == 0)
+            {
+                <div class="text-center text-muted small py-4">You're all caught up.</div>
+            }
+            else
+            {
+                @foreach (var n in Model.Items)
+                {
+                    <div class="px-3 py-2 border-bottom @(n.IsRead ? "opacity-75" : "bg-body-tertiary")">
+                        <div class="fw-semibold small">@n.Title</div>
+                        <div class="text-muted" style="font-size:.78rem">@n.Message</div>
+                        <div class="text-muted" style="font-size:.7rem">@n.CreatedAt.ToString("MMM dd, HH:mm")</div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
