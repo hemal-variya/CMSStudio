@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.1] — 2026-12-25 (Enterprise UI/UX Transformation)
+### Changed
+- **Unified Indigo + Neutral Slate Design System** (`wwwroot/css/design-tokens.css`, `wwwroot/css/studio.css`, `docs/design-system.md`)
+  - Indigo primary accent (`#4F46E5`), neutral `#F8FAFC` / `#FFFFFF` surfaces, refined dark slate theme, WCAG 2.2 AA skip link & visible focus rings, `prefers-reduced-motion`, and sticky-header tables
+- **Upgraded Application Shell** (`_AdminLayout.cshtml`, `SidebarModules/Default.cshtml`, `studio.js`)
+  - Searchable, collapsible sidebar with persisted expandable navigation groups, Indigo active bar, and mobile drawer with backdrop blur
+  - Elevated topbar with Breadcrumbs, `Ctrl+K` Command Palette (quick actions + live search), `+ Create` dropdown, **Comfortable / Compact table density toggle**, Theme switcher, Notification Center bell, and Profile menu
+- **3-Panel Dynamic Module Builder** (`Modules/Edit.cshtml`): Quick-add Field Library palette | Drag-and-drop Schema Canvas & Live Form Preview | Module Properties & Relationships
+- **Universal Tabbed Record Details** (`Data/Details.cshtml`): Profile summary card + clean tabs (`Overview`, `Related`, `Comments`, `Attachments`, `Activity`)
+- **README & Visual Showcase:** Reorganized `README.md` into product-showcase order with 11 canonical Retina screenshots (including `390×844` mobile dashboard & drawer); verified zero JS console errors and zero horizontal overflow across `1440px`, `1280px`, `768px`, and `390px`
+
 ## [1.2.0] — 2026-12-25
 ### Added
 - **Global Search** (`/Admin/Search`, topbar `Ctrl+K` quick palette, `/api/v1/search`)

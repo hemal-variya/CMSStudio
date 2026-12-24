@@ -6,6 +6,11 @@
     html.setAttribute('data-bs-theme', savedTheme);
   }
 
+  // Restore theme & table density before paint
+  if (localStorage.getItem('studio-density') === 'compact') {
+    document.addEventListener('DOMContentLoaded', () => document.body.classList.add('density-compact'));
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     // Theme toggle
     document.querySelectorAll('[data-studio-theme-toggle]').forEach(btn => {
@@ -17,6 +22,83 @@
       });
     });
     updateThemeIcon();
+
+    // Table density toggle (Comfortable <-> Compact)
+    document.querySelectorAll('[data-studio-density-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const compact = document.body.classList.toggle('density-compact');
+        localStorage.setItem('studio-density', compact ? 'compact' : 'comfortable');
+      });
+    });
+
+    // Collapsible Sidebar Groups (persisted)
+    document.querySelectorAll('[data-nav-group]').forEach(grp => {
+      const key = 'studio-grp-' + grp.getAttribute('data-nav-group');
+      const btn = grp.querySelector('.studio-nav-group-btn');
+      if (localStorage.getItem(key) === 'collapsed') {
+        grp.classList.add('collapsed');
+        btn?.setAttribute('aria-expanded', 'false');
+      }
+      btn?.addEventListener('click', () => {
+        const collapsed = grp.classList.toggle('collapsed');
+        btn.setAttribute('aria-expanded', String(!collapsed));
+        localStorage.setItem(key, collapsed ? 'collapsed' : 'open');
+      });
+    });
+
+    // Searchable Sidebar Filter
+    const sidebarFilter = document.getElementById('sidebarFilterInput');
+    if (sidebarFilter) {
+      sidebarFilter.addEventListener('input', () => {
+        const q = sidebarFilter.value.trim().toLowerCase();
+        document.querySelectorAll('[data-nav-group]').forEach(grp => {
+          let visibleCount = 0;
+          grp.querySelectorAll('[data-nav-item]').forEach(link => {
+            const hay = (link.getAttribute('data-nav-item') || '') + ' ' + link.textContent.toLowerCase();
+            const show = !q || hay.includes(q);
+            link.classList.toggle('d-none', !show);
+            if (show) visibleCount++;
+          });
+          grp.classList.toggle('d-none', visibleCount === 0);
+          if (q && visibleCount > 0) grp.classList.remove('collapsed');
+        });
+      });
+    }
+
+    // Command Palette (Ctrl+K) + Live Suggest
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const modal = document.getElementById('globalSearchModal');
+        if (modal && window.bootstrap) {
+          bootstrap.Modal.getOrCreateInstance(modal).show();
+          setTimeout(() => document.getElementById('globalSearchInput')?.focus(), 160);
+        }
+      }
+    });
+    const gsInput = document.getElementById('globalSearchInput');
+    const gsList = document.getElementById('globalSearchSuggestions');
+    if (gsInput && gsList) {
+      const defaultHtml = gsList.innerHTML;
+      let timer;
+      gsInput.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = gsInput.value.trim();
+        if (q.length < 2) { gsList.innerHTML = defaultHtml; return; }
+        timer = setTimeout(async () => {
+          try {
+            const res = await fetch('/Admin/Search/Suggest?q=' + encodeURIComponent(q));
+            const items = await res.json();
+            gsList.innerHTML = items.map(i =>
+              `<a href="${i.url}" class="list-group-item list-group-item-action border-0 rounded-2 d-flex justify-content-between align-items-center py-2">
+                <span><i class="bi ${i.icon} text-primary me-2"></i><strong>${i.title}</strong> <span class="text-muted small ms-1">${i.subtitle || ''}</span></span>
+                <span class="badge badge-soft-secondary">${i.category}</span>
+              </a>`
+            ).join('') || '<div class="text-muted small text-center py-3">No instant matches. Press Enter for full search.</div>';
+          } catch {}
+        }, 180);
+      });
+    }
 
     // Sidebar toggle
     const sidebarToggles = document.querySelectorAll('[data-studio-sidebar-toggle]');

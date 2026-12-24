@@ -5,14 +5,22 @@
 }
 @foreach (var grp in groups)
 {
-    <div class="studio-nav-section">@grp.Key</div>
-    @foreach (var mod in grp)
-    {
-        var active = string.Equals(currentSlug, mod.Slug, StringComparison.OrdinalIgnoreCase);
-        <a class="studio-nav-link @(active ? "active" : "")" href="/Admin/Data/@mod.Slug" title="@mod.PluralName">
-            <i class="bi @mod.Icon"></i>
-            <span class="studio-nav-text">@mod.PluralName</span>
-            <span class="studio-nav-badge">@mod.RecordCount</span>
-        </a>
-    }
+    var grpKey = $"grp_{SlugHelper.GenerateSlug(grp.Key)}";
+    <div class="studio-nav-group" data-nav-group="@grpKey">
+        <button type="button" class="studio-nav-group-btn" aria-expanded="true">
+            <span>@grp.Key</span>
+            <i class="bi bi-chevron-down"></i>
+        </button>
+        <div class="studio-nav-group-items">
+            @foreach (var mod in grp)
+            {
+                var active = string.Equals(currentSlug, mod.Slug, StringComparison.OrdinalIgnoreCase);
+                <a class="studio-nav-link @(active ? "active" : "")" href="/Admin/Data/@mod.Slug" title="@mod.PluralName" data-nav-item="@mod.PluralName.ToLowerInvariant()">
+                    <i class="bi @mod.Icon" aria-hidden="true"></i>
+                    <span class="studio-nav-text">@mod.PluralName</span>
+                    <span class="studio-nav-badge">@mod.RecordCount</span>
+                </a>
+            }
+        </div>
+    </div>
 }

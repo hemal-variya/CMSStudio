@@ -1,0 +1,120 @@
+/* =====================================================================
+   CMS Studio — Design System Tokens (Light & Dark, Indigo Accent)
+   Inspired by Linear, Notion, HubSpot, and Directus usability principles.
+   ===================================================================== */
+:root {
+  /* Brand / Primary (Indigo) */
+  --ds-primary: #4f46e5;
+  --ds-primary-hover: #4338ca;
+  --ds-primary-soft: rgba(79, 70, 229, 0.1);
+  --ds-primary-border: rgba(79, 70, 229, 0.28);
+  --ds-primary-text: #4338ca;
+
+  /* Neutrals — Light Theme */
+  --ds-bg: #f8fafc;
+  --ds-surface: #ffffff;
+  --ds-surface-subtle: #f1f5f9;
+  --ds-surface-hover: #f8fafc;
+  --ds-border: #e2e8f0;
+  --ds-border-strong: #cbd5e1;
+  --ds-text: #0f172a;
+  --ds-text-secondary: #334155;
+  --ds-muted: #64748b;
+
+  /* Sidebar — Deep Slate */
+  --ds-sidebar-bg: #0b1120;
+  --ds-sidebar-surface: #111827;
+  --ds-sidebar-border: rgba(148, 163, 184, 0.12);
+  --ds-sidebar-text: #94a3b8;
+  --ds-sidebar-text-hover: #f1f5f9;
+  --ds-sidebar-active-bg: rgba(79, 70, 229, 0.22);
+  --ds-sidebar-active-text: #e0e7ff;
+
+  /* Semantic */
+  --ds-success: #16a34a;
+  --ds-success-soft: rgba(22, 163, 74, 0.1);
+  --ds-success-text: #15803d;
+  --ds-warning: #d97706;
+  --ds-warning-soft: rgba(217, 119, 6, 0.12);
+  --ds-warning-text: #b45309;
+  --ds-danger: #dc2626;
+  --ds-danger-soft: rgba(220, 38, 38, 0.1);
+  --ds-danger-text: #b91c1c;
+  --ds-info: #0284c7;
+  --ds-info-soft: rgba(2, 132, 199, 0.1);
+  --ds-info-text: #0369a1;
+
+  /* Layout Dimensions */
+  --ds-sidebar-width: 260px;
+  --ds-sidebar-collapsed: 72px;
+  --ds-topbar-height: 60px;
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 12px;
+  --ds-table-pad-y: 0.78rem;
+  --ds-table-pad-x: 1rem;
+
+  /* Elevation */
+  --ds-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ds-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --ds-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --ds-focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.28);
+
+  /* Bootstrap token overrides */
+  --bs-primary: var(--ds-primary);
+  --bs-primary-rgb: 79, 70, 229;
+  --bs-link-color: var(--ds-primary);
+  --bs-link-hover-color: var(--ds-primary-hover);
+  --bs-border-color: var(--ds-border);
+  --bs-body-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+[data-bs-theme="dark"] {
+  --ds-primary: #6366f1;
+  --ds-primary-hover: #4f46e5;
+  --ds-primary-soft: rgba(99, 102, 241, 0.18);
+  --ds-primary-border: rgba(99, 102, 241, 0.35);
+  --ds-primary-text: #a5b4fc;
+
+  --ds-bg: #090d16;
+  --ds-surface: #0f172a;
+  --ds-surface-subtle: #162033;
+  --ds-surface-hover: #172136;
+  --ds-border: #1e293b;
+  --ds-border-strong: #334155;
+  --ds-text: #f1f5f9;
+  --ds-text-secondary: #cbd5e1;
+  --ds-muted: #94a3b8;
+
+  --ds-sidebar-bg: #060910;
+  --ds-sidebar-surface: #0b1120;
+  --ds-sidebar-border: rgba(148, 163, 184, 0.1);
+
+  --ds-success-text: #4ade80;
+  --ds-warning-text: #fbbf24;
+  --ds-danger-text: #f87171;
+  --ds-info-text: #38bdf8;
+
+  --ds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --ds-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --ds-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --ds-focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.38);
+
+  --bs-body-bg: var(--ds-bg);
+  --bs-body-color: var(--ds-text);
+  --bs-border-color: var(--ds-border);
+}
+
+/* Compact Table Density Mode */
+body.density-compact {
+  --ds-table-pad-y: 0.42rem;
+  --ds-table-pad-x: 0.75rem;
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

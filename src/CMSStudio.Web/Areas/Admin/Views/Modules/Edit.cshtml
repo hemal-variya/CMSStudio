@@ -4,6 +4,22 @@
     ViewData["Title"] = isNew ? "Create Module" : $"Configure {Model.PluralName}";
     var allModules = ViewBag.AllModules as List<DynamicModuleListItemDto> ?? [];
     var iconChoices = new[] { "bi-grid", "bi-people", "bi-building", "bi-kanban", "bi-funnel", "bi-receipt", "bi-box-seam", "bi-house-door", "bi-briefcase", "bi-cart", "bi-calendar-event", "bi-ticket-perforated", "bi-truck", "bi-wallet2", "bi-clipboard-data", "bi-cpu", "bi-heart-pulse" };
+    var fieldPalette = new (string Label, string Icon, DynamicFieldType Type)[]
+    {
+        ("Text", "bi-fonts", DynamicFieldType.Text),
+        ("Textarea", "bi-text-paragraph", DynamicFieldType.Textarea),
+        ("Integer", "bi-123", DynamicFieldType.Integer),
+        ("Currency", "bi-currency-dollar", DynamicFieldType.Currency),
+        ("Email", "bi-envelope", DynamicFieldType.Email),
+        ("Phone", "bi-telephone", DynamicFieldType.Phone),
+        ("Date", "bi-calendar-date", DynamicFieldType.Date),
+        ("Boolean", "bi-toggle-on", DynamicFieldType.Boolean),
+        ("Dropdown", "bi-menu-button-wide", DynamicFieldType.Dropdown),
+        ("Lookup", "bi-search", DynamicFieldType.Lookup),
+        ("Relation", "bi-link-45deg", DynamicFieldType.Relation),
+        ("Formula", "bi-calculator", DynamicFieldType.Formula),
+        ("AutoNumber", "bi-hash", DynamicFieldType.AutoNumber)
+    };
 }
 <div class="studio-page-header">
     <div>
@@ -17,6 +33,7 @@
                 </span>
             }
         </h1>
+        <p class="text-muted small mb-0">3-panel no-code designer: pick fields from the library, drag to reorder, and preview live.</p>
     </div>
     @if (!isNew)
     {
@@ -38,203 +55,188 @@
             }
             <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete module '@Model.PluralName'? Only modules with zero records can be deleted.">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Delete module"><i class="bi bi-trash"></i></button>
             </form>
         </div>
     }
 </div>
 
-<div class="row g-4">
-    <!-- Module Metadata -->
-    <div class="col-lg-4">
-        <div class="studio-card p-3">
-            <h6 class="fw-bold mb-3">Module Definition</h6>
+<div class="row g-3">
+    <!-- Panel 1: Field Library (Quick-Add) -->
+    @if (!isNew)
+    {
+        <div class="col-xl-2 col-lg-3">
+            <div class="studio-card p-3 h-100">
+                <div class="small fw-bold text-uppercase text-muted mb-2" style="font-size:.68rem;letter-spacing:.06em">Field Library</div>
+                <div class="d-grid gap-1">
+                    @foreach (var fp in fieldPalette)
+                    {
+                        <button type="button" class="field-lib-chip" data-quick-field-type="@((int)fp.Type)" data-bs-toggle="modal" data-bs-target="#addFieldModal">
+                            <i class="bi @fp.Icon text-primary"></i><span>@fp.Label</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Panel 2: Schema Canvas + Live Preview -->
+    <div class="@(isNew ? "col-lg-8 order-lg-2" : "col-xl-6 col-lg-5")">
+        @if (isNew)
+        {
+            <div class="studio-card studio-empty h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-boxes"></i>
+                <h5>Define module basics first</h5>
+                <p class="small mb-0">Fill in the module name and click <strong>Create &amp; Add Fields</strong> to launch the 3-panel builder.</p>
+            </div>
+        }
+        else
+        {
+            <div class="studio-card">
+                <div class="px-3 pt-2 d-flex justify-content-between align-items-center border-bottom">
+                    <ul class="nav studio-tabs border-0" role="tablist">
+                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mbSchema" type="button">Fields (@Model.Fields.Count)</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mbPreview" type="button">Live Form Preview</button></li>
+                    </ul>
+                    <button type="button" class="btn btn-primary btn-sm mb-2" data-bs-toggle="modal" data-bs-target="#addFieldModal"><i class="bi bi-plus-lg me-1"></i>Add Field</button>
+                </div>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="mbSchema">
+                        @Html.AntiForgeryToken()
+                        <div class="table-responsive">
+                            <table class="table studio-table">
+                                <thead><tr><th style="width:28px"></th><th>Field</th><th>Type</th><th>Rules</th><th>Grid</th><th class="text-end"></th></tr></thead>
+                                <tbody data-sortable-fields data-reorder-url="/Admin/Modules/ReorderFields/@Model.Id">
+                                    @foreach (var f in Model.Fields.OrderBy(x => x.SortOrder))
+                                    {
+                                        <tr class="field-drag-item" draggable="true" data-field-id="@f.Id">
+                                            <td class="text-muted"><i class="bi bi-grip-vertical"></i></td>
+                                            <td>
+                                                <div class="fw-semibold small">@f.Label @if (f.IsPrimaryTitle) { <span class="badge badge-soft-primary ms-1">Title</span> }</div>
+                                                <code class="text-muted" style="font-size:.7rem">@f.Name</code>
+                                            </td>
+                                            <td>
+                                                <span class="badge badge-soft-secondary">@f.FieldType</span>
+                                                @if (!string.IsNullOrEmpty(f.TargetModuleName)) { <div class="text-muted" style="font-size:.68rem">&rarr; @f.TargetModuleName</div> }
+                                            </td>
+                                            <td class="small">
+                                                @if (f.IsRequired) { <span class="badge badge-soft-danger">Req</span> }
+                                                @if (f.IsUnique) { <span class="badge badge-soft-warning">Unq</span> }
+                                                @if (f.IsFilterable) { <span class="badge badge-soft-primary">Filter</span> }
+                                                @if (!string.IsNullOrWhiteSpace(f.ConditionalVisibilityJson)) { <span class="badge badge-soft-info">Cond</span> }
+                                                @if (f.IsReadOnly) { <span class="badge badge-soft-secondary">RO</span> }
+                                            </td>
+                                            <td>@if (f.ShowInGrid) { <i class="bi bi-check-circle-fill text-success"></i> } else { <i class="bi bi-dash-circle text-muted"></i> }</td>
+                                            <td class="text-end">
+                                                <form asp-action="DeleteField" method="post" class="d-inline" data-confirm="Remove field '@f.Label'?">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="fieldId" value="@f.Id" />
+                                                    <input type="hidden" name="moduleId" value="@Model.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0" aria-label="Delete field"><i class="bi bi-trash"></i></button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade p-3" id="mbPreview">
+                        <div class="row g-3">
+                            @foreach (var f in Model.Fields.OrderBy(x => x.SortOrder))
+                            {
+                                <div class="col-md-@Math.Clamp(f.ColumnSpan, 4, 12)">
+                                    <label class="form-label small fw-medium mb-1">@f.Label @if (f.IsRequired) { <span class="text-danger">*</span> }</label>
+                                    @if (f.FieldType is DynamicFieldType.Textarea or DynamicFieldType.RichText)
+                                    {
+                                        <textarea class="form-control form-control-sm" rows="2" disabled placeholder="@f.FieldType"></textarea>
+                                    }
+                                    else if (f.FieldType is DynamicFieldType.Dropdown or DynamicFieldType.Lookup or DynamicFieldType.Relation)
+                                    {
+                                        <select class="form-select form-select-sm" disabled><option>— Select @f.Label —</option></select>
+                                    }
+                                    else
+                                    {
+                                        <input class="form-control form-control-sm" disabled placeholder="@(f.FieldType == DynamicFieldType.Formula ? f.FormulaExpression : f.Placeholder ?? f.FieldType.ToString())" />
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Panel 3: Module Properties & Relationships -->
+    <div class="@(isNew ? "col-lg-4 order-lg-1" : "col-xl-4 col-lg-4")">
+        <div class="studio-card p-3 mb-3">
+            <h6 class="fw-bold mb-3">Module Properties</h6>
             <form asp-action="Save" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Id" value="@(isNew ? "" : Model.Id.ToString())" />
-                <div class="mb-2">
-                    <label class="form-label small fw-medium">Singular Name *</label>
-                    <input type="text" name="Name" value="@Model.Name" class="form-control form-control-sm" placeholder="e.g. Employee" required data-slug-source="@(isNew ? "#moduleSlug" : "")" />
+                <div class="mb-2"><label class="form-label small fw-medium">Singular Name *</label><input type="text" name="Name" value="@Model.Name" class="form-control form-control-sm" required data-slug-source="@(isNew ? "#moduleSlug" : "")" /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small fw-medium">Display Name *</label><input type="text" name="DisplayName" value="@Model.DisplayName" class="form-control form-control-sm" required /></div>
+                    <div class="col-6"><label class="form-label small fw-medium">Plural Name *</label><input type="text" name="PluralName" value="@Model.PluralName" class="form-control form-control-sm" required /></div>
                 </div>
-                <div class="mb-2">
-                    <label class="form-label small fw-medium">Display Name *</label>
-                    <input type="text" name="DisplayName" value="@Model.DisplayName" class="form-control form-control-sm" placeholder="e.g. Employee" required />
-                </div>
-                <div class="mb-2">
-                    <label class="form-label small fw-medium">Plural Name (Sidebar Label) *</label>
-                    <input type="text" name="PluralName" value="@Model.PluralName" class="form-control form-control-sm" placeholder="e.g. Employees" required />
-                </div>
-                <div class="mb-2">
-                    <label class="form-label small fw-medium">URL Slug</label>
-                    <input type="text" id="moduleSlug" name="Slug" value="@Model.Slug" class="form-control form-control-sm" placeholder="employees" />
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small fw-medium">URL Slug</label><input type="text" id="moduleSlug" name="Slug" value="@Model.Slug" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small fw-medium">Prefix</label><input type="text" name="AutoNumberPrefix" value="@Model.AutoNumberPrefix" class="form-control form-control-sm" placeholder="EMP-" /></div>
                 </div>
                 <div class="row g-2 mb-2">
                     <div class="col-6">
                         <label class="form-label small fw-medium">Icon</label>
                         <select name="Icon" class="form-select form-select-sm">
-                            @foreach (var ic in iconChoices)
-                            {
-                                <option value="@ic" selected="@(Model.Icon == ic)">@ic.Replace("bi-", "")</option>
-                            }
+                            @foreach (var ic in iconChoices) { <option value="@ic" selected="@(Model.Icon == ic)">@ic.Replace("bi-", "")</option> }
                         </select>
                     </div>
-                    <div class="col-6">
-                        <label class="form-label small fw-medium">Auto-Number Prefix</label>
-                        <input type="text" name="AutoNumberPrefix" value="@Model.AutoNumberPrefix" class="form-control form-control-sm" placeholder="EMP-" />
-                    </div>
+                    <div class="col-6"><label class="form-label small fw-medium">Sidebar Group</label><input type="text" name="NavigationGroup" value="@Model.NavigationGroup" class="form-control form-control-sm" /></div>
                 </div>
                 <div class="row g-2 mb-2">
-                    <div class="col-7">
-                        <label class="form-label small fw-medium">Sidebar Group</label>
-                        <input type="text" name="NavigationGroup" value="@Model.NavigationGroup" class="form-control form-control-sm" />
-                    </div>
-                    <div class="col-5">
-                        <label class="form-label small fw-medium">Sort Order</label>
-                        <input type="number" name="SortOrder" value="@Model.SortOrder" class="form-control form-control-sm" />
-                    </div>
-                </div>
-                <div class="row g-2 mb-2">
-                    <div class="col-6">
-                        <label class="form-label small fw-medium">Page Size</label>
-                        <input type="number" name="DefaultPageSize" value="@Model.DefaultPageSize" class="form-control form-control-sm" min="5" max="200" />
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label small fw-medium">Default Sort</label>
+                    <div class="col-4"><label class="form-label small fw-medium">Order</label><input type="number" name="SortOrder" value="@Model.SortOrder" class="form-control form-control-sm" /></div>
+                    <div class="col-4"><label class="form-label small fw-medium">Page Size</label><input type="number" name="DefaultPageSize" value="@Model.DefaultPageSize" class="form-control form-control-sm" min="5" max="200" /></div>
+                    <div class="col-4">
+                        <label class="form-label small fw-medium">Sort</label>
                         <select name="DefaultSortDirection" class="form-select form-select-sm">
-                            <option value="desc" selected="@(Model.DefaultSortDirection == "desc")">Newest first</option>
-                            <option value="asc" selected="@(Model.DefaultSortDirection == "asc")">Oldest first</option>
+                            <option value="desc" selected="@(Model.DefaultSortDirection == "desc")">Newest</option>
+                            <option value="asc" selected="@(Model.DefaultSortDirection == "asc")">Oldest</option>
                         </select>
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small fw-medium">Description</label>
-                    <textarea name="Description" rows="2" class="form-control form-control-sm">@Model.Description</textarea>
-                </div>
-                <div class="form-check form-switch mb-3">
-                    <input class="form-check-input" type="checkbox" name="IsEnabled" value="true" checked="@Model.IsEnabled" id="isEnabled" />
-                    <label class="form-check-label small" for="isEnabled">Enabled</label>
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-check-lg me-1"></i>@(isNew ? "Create & Add Fields" : "Save Module Settings")</button>
+                <div class="mb-2"><label class="form-label small fw-medium">Description</label><textarea name="Description" rows="2" class="form-control form-control-sm">@Model.Description</textarea></div>
+                <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="IsEnabled" value="true" checked="@Model.IsEnabled" id="isEnabled" /><label class="form-check-label small" for="isEnabled">Enabled</label></div>
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-check-lg me-1"></i>@(isNew ? "Create & Add Fields" : "Save Module Properties")</button>
             </form>
         </div>
-    </div>
 
-    <!-- Field Builder -->
-    <div class="col-lg-8">
-        @if (isNew)
+        @if (!isNew)
         {
-            <div class="studio-card studio-empty">
-                <i class="bi bi-input-cursor-text"></i>
-                <h6>Save the module first</h6>
-                <p class="small mb-0">Once created, you can visually add, configure, reorder, and link custom fields.</p>
-            </div>
-        }
-        else
-        {
-            <div class="studio-card mb-4">
-                <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="fw-bold mb-0">Fields (@Model.Fields.Count)</h6>
-                        <div class="text-muted" style="font-size:.75rem">Drag rows to reorder form and grid columns.</div>
-                    </div>
-                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addFieldModal">
-                        <i class="bi bi-plus-lg me-1"></i>Add Field
-                    </button>
-                </div>
-                @Html.AntiForgeryToken()
-                <div class="table-responsive">
-                    <table class="table studio-table">
-                        <thead><tr><th style="width:32px"></th><th>Field</th><th>Type</th><th>Rules</th><th>Grid</th><th class="text-end">Actions</th></tr></thead>
-                        <tbody data-sortable-fields data-reorder-url="/Admin/Modules/ReorderFields/@Model.Id">
-                            @if (Model.Fields.Count == 0)
-                            {
-                                <tr><td colspan="6" class="text-center text-muted py-4">No fields yet. Click <strong>Add Field</strong> to build your schema.</td></tr>
-                            }
-                            @foreach (var f in Model.Fields.OrderBy(x => x.SortOrder))
-                            {
-                                <tr class="field-drag-item" draggable="true" data-field-id="@f.Id">
-                                    <td class="text-muted"><i class="bi bi-grip-vertical"></i></td>
-                                    <td>
-                                        <div class="fw-semibold small">@f.Label @if (f.IsPrimaryTitle) { <span class="badge badge-soft-primary ms-1">Title</span> }</div>
-                                        <code class="text-muted" style="font-size:.72rem">@f.Name</code>
-                                    </td>
-                                    <td>
-                                        <span class="badge badge-soft-secondary">@f.FieldType</span>
-                                        @if (!string.IsNullOrEmpty(f.TargetModuleName))
-                                        {
-                                            <div class="text-muted" style="font-size:.7rem">&rarr; @f.TargetModuleName</div>
-                                        }
-                                    </td>
-                                    <td class="small">
-                                        @if (f.IsRequired) { <span class="badge badge-soft-danger">Req</span> }
-                                        @if (f.IsUnique) { <span class="badge badge-soft-warning">Unique</span> }
-                                        @if (f.IsFilterable) { <span class="badge badge-soft-primary">Filter</span> }
-                                        @if (!string.IsNullOrWhiteSpace(f.ConditionalVisibilityJson)) { <span class="badge badge-soft-secondary" title="@f.ConditionalVisibilityJson">Cond.</span> }
-                                        @if (f.IsReadOnly) { <span class="badge badge-soft-secondary">RO</span> }
-                                    </td>
-                                    <td>
-                                        @if (f.ShowInGrid) { <i class="bi bi-check-circle-fill text-success"></i> } else { <i class="bi bi-dash-circle text-muted"></i> }
-                                    </td>
-                                    <td class="text-end">
-                                        <form asp-action="DeleteField" method="post" class="d-inline" data-confirm="Remove field '@f.Label'?">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="fieldId" value="@f.Id" />
-                                            <input type="hidden" name="moduleId" value="@Model.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Relationships -->
             <div class="studio-card p-3">
-                <h6 class="fw-bold mb-3">Relationships</h6>
-                @if (Model.Relationships.Count > 0)
+                <h6 class="fw-bold mb-2">Relationships (@Model.Relationships.Count)</h6>
+                @foreach (var rel in Model.Relationships)
                 {
-                    <div class="mb-3">
-                        @foreach (var rel in Model.Relationships)
-                        {
-                            <div class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 mb-2 small">
-                                <div>
-                                    <strong>@rel.Name</strong>: @rel.SourceModuleName <span class="text-muted">(@rel.RelationshipType)</span> &rarr; @rel.TargetModuleName
-                                </div>
-                                <form asp-action="DeleteRelationship" method="post" data-confirm="Remove relationship?">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="relationshipId" value="@rel.Id" />
-                                    <input type="hidden" name="moduleId" value="@Model.Id" />
-                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0">Remove</button>
-                                </form>
-                            </div>
-                        }
+                    <div class="d-flex justify-content-between align-items-center border rounded-2 px-2 py-1 mb-2 small">
+                        <div class="text-truncate"><strong>@rel.Name</strong> &rarr; @rel.TargetModuleName</div>
+                        <form asp-action="DeleteRelationship" method="post" data-confirm="Remove relationship?">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="relationshipId" value="@rel.Id" />
+                            <input type="hidden" name="moduleId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-sm btn-link text-danger p-0">Remove</button>
+                        </form>
                     </div>
                 }
-                <form asp-action="AddRelationship" method="post" class="row g-2 align-items-end">
+                <form asp-action="AddRelationship" method="post" class="d-grid gap-2 mt-2">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="sourceModuleId" value="@Model.Id" />
-                    <div class="col-md-4">
-                        <label class="form-label small mb-1">Target Module</label>
-                        <select name="targetModuleId" class="form-select form-select-sm" required>
-                            @foreach (var om in allModules.Where(m => m.Id != Model.Id))
-                            {
-                                <option value="@om.Id">@om.PluralName</option>
-                            }
-                        </select>
+                    <select name="targetModuleId" class="form-select form-select-sm" required>
+                        @foreach (var om in allModules.Where(m => m.Id != Model.Id)) { <option value="@om.Id">@om.PluralName</option> }
+                    </select>
+                    <div class="row g-2">
+                        <div class="col-7"><input type="text" name="name" class="form-control form-control-sm" placeholder="Label" required /></div>
+                        <div class="col-5"><select name="type" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<RelationshipType>()"></select></div>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label small mb-1">Label</label>
-                        <input type="text" name="name" class="form-control form-control-sm" placeholder="Related Item" required />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small mb-1">Type</label>
-                        <select name="type" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<RelationshipType>()"></select>
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Link</button>
-                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Add Relationship</button>
                 </form>
             </div>
         }
@@ -243,106 +245,47 @@
 
 @if (!isNew)
 {
-    <!-- Add Field Modal -->
     <div class="modal fade" id="addFieldModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <form asp-action="SaveField" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="DynamicModuleId" value="@Model.Id" />
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Add Custom Field</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
+                    <div class="modal-header"><h5 class="modal-title fw-bold">Add Custom Field</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                     <div class="modal-body">
                         <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label small fw-medium">Display Label *</label><input type="text" name="Label" class="form-control form-control-sm" placeholder="e.g. Department" required /></div>
+                            <div class="col-md-6"><label class="form-label small fw-medium">Field Name (auto if blank)</label><input type="text" name="Name" class="form-control form-control-sm" placeholder="e.g. department" /></div>
+                            <div class="col-md-5"><label class="form-label small fw-medium">Data Type *</label><select name="FieldType" class="form-select form-select-sm" id="fieldTypeSelect" asp-items="Html.GetEnumSelectList<DynamicFieldType>()"></select></div>
+                            <div class="col-md-4"><label class="form-label small fw-medium">Section</label><input type="text" name="SectionName" value="General" class="form-control form-control-sm" /></div>
+                            <div class="col-md-3"><label class="form-label small fw-medium">Width (2-12)</label><input type="number" name="ColumnSpan" value="6" min="2" max="12" class="form-control form-control-sm" /></div>
+                            <div class="col-md-6"><label class="form-label small fw-medium">Options (CSV)</label><input type="text" name="OptionsCsv" class="form-control form-control-sm" placeholder="New,In Progress,Completed" /></div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-medium">Display Label *</label>
-                                <input type="text" name="Label" class="form-control form-control-sm" placeholder="e.g. Department" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-medium">Field Name (auto if blank)</label>
-                                <input type="text" name="Name" class="form-control form-control-sm" placeholder="e.g. department" />
-                            </div>
-                            <div class="col-md-5">
-                                <label class="form-label small fw-medium">Data Type *</label>
-                                <select name="FieldType" class="form-select form-select-sm" id="fieldTypeSelect" asp-items="Html.GetEnumSelectList<DynamicFieldType>()"></select>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-medium">Section</label>
-                                <input type="text" name="SectionName" value="General" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label small fw-medium">Grid Width (1-12)</label>
-                                <input type="number" name="ColumnSpan" value="6" min="2" max="12" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-medium">Options (comma-separated for Dropdown/Radio/Multi-Select)</label>
-                                <input type="text" name="OptionsCsv" class="form-control form-control-sm" placeholder="New,In Progress,Completed" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-medium">Target Module (for Lookup / Relation)</label>
+                                <label class="form-label small fw-medium">Target Module (Lookup/Relation)</label>
                                 <select name="TargetModuleId" class="form-select form-select-sm">
                                     <option value="">— None —</option>
-                                    @foreach (var om in allModules.Where(m => m.Id != Model.Id))
-                                    {
-                                        <option value="@om.Id">@om.PluralName</option>
-                                    }
+                                    @foreach (var om in allModules.Where(m => m.Id != Model.Id)) { <option value="@om.Id">@om.PluralName</option> }
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-medium">Default Value</label>
-                                <input type="text" name="DefaultValue" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-medium">Placeholder</label>
-                                <input type="text" name="Placeholder" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-medium">Formula (e.g. [qty] * [price])</label>
-                                <input type="text" name="FormulaExpression" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-medium">Min Value</label>
-                                <input type="number" step="any" name="MinValue" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-medium">Max Value</label>
-                                <input type="number" step="any" name="MaxValue" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-medium">Max Length</label>
-                                <input type="number" name="MaxLength" class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label small fw-medium">Validation Regex (optional)</label>
-                                <input type="text" name="RegexPattern" class="form-control form-control-sm" placeholder="^[A-Z]{2}-\d+$" />
-                            </div>
+                            <div class="col-md-4"><label class="form-label small fw-medium">Default Value</label><input type="text" name="DefaultValue" class="form-control form-control-sm" /></div>
+                            <div class="col-md-4"><label class="form-label small fw-medium">Placeholder</label><input type="text" name="Placeholder" class="form-control form-control-sm" /></div>
+                            <div class="col-md-4"><label class="form-label small fw-medium">Formula</label><input type="text" name="FormulaExpression" class="form-control form-control-sm" placeholder="[qty] * [price]" /></div>
                             <div class="col-12 border-top pt-3">
                                 <label class="form-label small fw-semibold mb-1"><i class="bi bi-eye me-1 text-primary"></i>Conditional Visibility Rule (optional)</label>
-                                <div class="text-muted mb-2" style="font-size:.72rem">Only show this field on Create/Edit forms when another field matches this condition.</div>
                                 <input type="hidden" name="ConditionalVisibilityJson" id="condJsonInput" />
                                 <div class="row g-2">
                                     <div class="col-md-4">
                                         <select class="form-select form-select-sm" id="condFieldSelect">
                                             <option value="">Always visible</option>
-                                            @foreach (var ef in Model.Fields)
-                                            {
-                                                <option value="@ef.Name">@ef.Label (@ef.Name)</option>
-                                            }
+                                            @foreach (var ef in Model.Fields) { <option value="@ef.Name">@ef.Label (@ef.Name)</option> }
                                         </select>
                                     </div>
                                     <div class="col-md-4">
                                         <select class="form-select form-select-sm" id="condOpSelect">
-                                            <option value="Equals">Equals</option>
-                                            <option value="NotEquals">Not Equals</option>
-                                            <option value="Contains">Contains</option>
-                                            <option value="IsNotEmpty">Is Not Empty</option>
+                                            <option value="Equals">Equals</option><option value="NotEquals">Not Equals</option><option value="Contains">Contains</option><option value="IsNotEmpty">Is Not Empty</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-4">
-                                        <input type="text" class="form-control form-control-sm" id="condValInput" placeholder="Compare value" />
-                                    </div>
+                                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" id="condValInput" placeholder="Compare value" /></div>
                                 </div>
                             </div>
                             <div class="col-12 d-flex flex-wrap gap-3 pt-1">
@@ -353,16 +296,22 @@
                                 <div class="form-check"><input class="form-check-input" type="checkbox" name="IsSearchable" value="true" checked id="fSrch" /><label class="form-check-label small" for="fSrch">Searchable</label></div>
                                 <div class="form-check"><input class="form-check-input" type="checkbox" name="IsFilterable" value="true" id="fFlt" /><label class="form-check-label small" for="fFlt">Filterable</label></div>
                                 <div class="form-check"><input class="form-check-input" type="checkbox" name="IsReadOnly" value="true" id="fRo" /><label class="form-check-label small" for="fRo">Read-only</label></div>
-                                <div class="form-check"><input class="form-check-input" type="checkbox" name="ShowInExport" value="true" checked id="fExp" /><label class="form-check-label small" for="fExp">Include in Export</label></div>
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary btn-sm">Add Field</button>
-                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Add Field</button></div>
                 </form>
             </div>
         </div>
     </div>
+    @section Scripts {
+    <script>
+      document.querySelectorAll('[data-quick-field-type]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sel = document.getElementById('fieldTypeSelect');
+          if (sel) sel.value = btn.getAttribute('data-quick-field-type');
+        });
+      });
+    </script>
+    }
 }
