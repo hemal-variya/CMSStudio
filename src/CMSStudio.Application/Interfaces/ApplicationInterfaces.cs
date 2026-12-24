@@ -54,6 +54,10 @@ public interface IApplicationDbContext
     DbSet<AppSetting> AppSettings { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<ActivityLog> ActivityLogs { get; }
+    DbSet<TemplatePackage> TemplatePackages { get; }
+    DbSet<TemplateInstallationItem> TemplateInstallationItems { get; }
+    DbSet<UserDashboard> UserDashboards { get; }
+    DbSet<UserDashboardWidget> UserDashboardWidgets { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
@@ -234,4 +238,29 @@ public interface ISettingsService
     Task<List<AppSettingDto>> GetAllAsync(CancellationToken ct = default);
     Task<string?> GetValueAsync(string key, CancellationToken ct = default);
     Task<Result> SaveSettingsAsync(IDictionary<string, string?> settings, CancellationToken ct = default);
+}
+
+public interface ITemplateService
+{
+    Task<List<TemplateListItemDto>> GetTemplatesAsync(string? search = null, string? category = null, CancellationToken ct = default);
+    Task<TemplateDetailDto?> GetTemplateByIdAsync(Guid id, CancellationToken ct = default);
+    Task<Result<TemplateDetailDto>> ImportTemplateAsync(string manifestJson, bool isSystem = false, CancellationToken ct = default);
+    Task<Result<TemplateDetailDto>> DuplicateTemplateAsync(Guid id, CancellationToken ct = default);
+    Task<Result> InstallTemplateAsync(Guid id, CancellationToken ct = default);
+    Task<Result> UninstallTemplateAsync(Guid id, CancellationToken ct = default);
+    Task<Result<string>> ExportTemplateJsonAsync(Guid id, CancellationToken ct = default);
+    Task<Result> DeleteTemplateAsync(Guid id, CancellationToken ct = default);
+}
+
+public interface IDashboardBuilderService
+{
+    Task<List<UserDashboardDto>> GetAccessibleDashboardsAsync(string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<UserDashboardDto?> GetDashboardAsync(Guid id, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result<UserDashboardDto>> SaveDashboardAsync(UserDashboardDto dto, string userId, string? userName, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result<UserDashboardDto>> DuplicateDashboardAsync(Guid id, string userId, string? userName, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result> DeleteDashboardAsync(Guid id, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result<DashboardWidgetItemDto>> SaveWidgetAsync(SaveWidgetRequest request, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result> DeleteWidgetAsync(Guid widgetId, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<Result> ReorderWidgetsAsync(Guid dashboardId, IReadOnlyList<Guid> orderedWidgetIds, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
+    Task<List<RenderedDashboardWidgetDto>> RenderWidgetsAsync(Guid dashboardId, int dateRangeDays, string userId, IReadOnlyList<string> roles, CancellationToken ct = default);
 }

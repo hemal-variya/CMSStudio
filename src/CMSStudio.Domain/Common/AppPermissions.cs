@@ -66,6 +66,12 @@ public static class AppPermissions
     public const string ReportsManage = "platform.reports.manage";
     public const string ReportsExport = "platform.reports.export";
 
+    public const string TemplatesView = "platform.templates.view";
+    public const string TemplatesManage = "platform.templates.manage";
+
+    public const string DashboardsView = "platform.dashboards.view";
+    public const string DashboardsManage = "platform.dashboards.manage";
+
     public const string UsersView = "security.users.view";
     public const string UsersManage = "security.users.manage";
     public const string RolesManage = "security.roles.manage";
@@ -111,6 +117,10 @@ public static class AppPermissions
         (ReportsView, "View Reports", "Platform - Reports"),
         (ReportsManage, "Manage Reports", "Platform - Reports"),
         (ReportsExport, "Export Reports", "Platform - Reports"),
+        (TemplatesView, "View Template Gallery", "Platform - Templates"),
+        (TemplatesManage, "Install & Manage Templates", "Platform - Templates"),
+        (DashboardsView, "View Custom Dashboards", "Platform - Dashboards"),
+        (DashboardsManage, "Create & Manage Dashboards", "Platform - Dashboards"),
         (UsersView, "View Users", "Security"),
         (UsersManage, "Manage Users", "Security"),
         (RolesManage, "Manage Roles & Permissions", "Security"),

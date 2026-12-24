@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0",
+  "code": "project-ops",
+  "name": "Project Operations Pack",
+  "version": "1.0.0",
+  "category": "Project Management",
+  "description": "Deliver projects with tracked milestones and billable timesheets calculated via safe formula ([hours] * [hourly_rate]).",
+  "icon": "bi-clipboard2-check",
+  "author": "CMS Studio Team",
+  "minPlatformVersion": "1.0.0",
+  "modules": [
+    {
+      "name": "Milestone",
+      "displayName": "Milestone",
+      "pluralName": "Milestones",
+      "slug": "pm-milestones",
+      "description": "Track delivery checkpoints and target sign-off dates.",
+      "icon": "bi-flag",
+      "navigationGroup": "Delivery",
+      "autoNumberPrefix": "MLS-",
+      "fields": [
+        { "name": "title", "label": "Milestone Name", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "due_date", "label": "Target Date", "fieldType": "Date", "isRequired": true, "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Planned,In Progress,Completed,At Risk", "defaultValue": "Planned", "isFilterable": true, "showInGrid": true }
+      ]
+    },
+    {
+      "name": "Timesheet",
+      "displayName": "Timesheet",
+      "pluralName": "Timesheets",
+      "slug": "pm-timesheets",
+      "description": "Log billable hours with formula-computed billing amount.",
+      "icon": "bi-clock",
+      "navigationGroup": "Delivery",
+      "autoNumberPrefix": "TMS-",
+      "fields": [
+        { "name": "entry_title", "label": "Work Summary", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "milestone", "label": "Milestone", "fieldType": "Lookup", "targetModuleSlug": "pm-milestones", "showInGrid": true },
+        { "name": "hours", "label": "Hours", "fieldType": "Decimal", "isRequired": true, "showInGrid": true },
+        { "name": "hourly_rate", "label": "Hourly Rate", "fieldType": "Currency", "isRequired": true, "showInGrid": true },
+        { "name": "billable_total", "label": "Billable Total", "fieldType": "Formula", "formulaExpression": "[hours] * [hourly_rate]", "isReadOnly": true, "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Draft,Submitted,Approved,Invoiced", "defaultValue": "Draft", "isFilterable": true, "showInGrid": true }
+      ]
+    }
+  ],
+  "relationships": [],
+  "reports": [
+    { "name": "Billable Amount by Status", "description": "Total logged billing grouped by timesheet status.", "moduleSlug": "pm-timesheets", "groupByFieldName": "status", "metricFieldName": "billable_total", "aggregateType": "Sum", "chartType": "Bar" }
+  ],
+  "workflows": []
+}

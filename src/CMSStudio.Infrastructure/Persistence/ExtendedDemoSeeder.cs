@@ -542,6 +542,78 @@ public static class ExtendedDemoSeeder
                 ShowOnDashboard = false
             });
         }
+
+        // 12. Seed Application Template Gallery packages from templates/*/template.json
+        var tplSvc = sp.GetRequiredService<ITemplateService>();
+        var candidateRoots = new[]
+        {
+            Path.Combine(Directory.GetCurrentDirectory(), "templates"),
+            Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "templates"))
+        };
+        var templatesDir = candidateRoots.FirstOrDefault(Directory.Exists);
+        if (templatesDir is not null)
+        {
+            foreach (var file in Directory.GetFiles(templatesDir, "template.json", SearchOption.AllDirectories))
+            {
+                var json = await File.ReadAllTextAsync(file);
+                await tplSvc.ImportTemplateAsync(json, isSystem: true);
+            }
+        }
+
+        // 13. Seed Default Custom Dashboards (Executive Overview & Sales Pipeline)
+        if (!await db.UserDashboards.AnyAsync())
+        {
+            var adminUser = await userManager.FindByEmailAsync("admin@cmsstudio.local");
+            var ownerId = adminUser?.Id ?? "system";
+            var ownerName = adminUser?.FullName ?? "Studio Administrator";
+
+            var execDash = new UserDashboard
+            {
+                Name = "Executive Overview",
+                Description = "Shared cross-module KPIs, revenue, headcount, and live activity feed.",
+                OwnerId = ownerId,
+                OwnerName = ownerName,
+                IsShared = true,
+                IsDefault = true,
+                DateRangeDays = 30
+            };
+            db.UserDashboards.Add(execDash);
+            await db.SaveChangesAsync();
+
+            db.UserDashboardWidgets.AddRange(
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Total CRM Records", WidgetKind = DashboardWidgetKind.KpiCard, DataSource = DashboardDataSource.AllRecords, ColumnSpan = 3, SortOrder = 10, ColorHex = "#2563eb" },
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Published Pages", WidgetKind = DashboardWidgetKind.KpiCard, DataSource = DashboardDataSource.CmsPages, ColumnSpan = 3, SortOrder = 20, ColorHex = "#10b981" },
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Total Invoice Value", WidgetKind = DashboardWidgetKind.KpiCard, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = billMod.Id, MetricFieldName = "grand_total", AggregateType = ReportAggregateType.Sum, ColumnSpan = 3, SortOrder = 30, ColorHex = "#8b5cf6" },
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Pipeline Value", WidgetKind = DashboardWidgetKind.KpiCard, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = leadMod.Id, MetricFieldName = "deal_value", AggregateType = ReportAggregateType.Sum, ColumnSpan = 3, SortOrder = 40, ColorHex = "#f59e0b" },
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Records by Module", WidgetKind = DashboardWidgetKind.BarChart, DataSource = DashboardDataSource.AllRecords, ColumnSpan = 6, SortOrder = 50, ColorHex = "#2563eb" },
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Invoices by Status", WidgetKind = DashboardWidgetKind.DoughnutChart, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = billMod.Id, GroupByFieldName = "status", MetricFieldName = "grand_total", AggregateType = ReportAggregateType.Sum, ColumnSpan = 6, SortOrder = 60, ColorHex = "#0ea5e9" },
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Recent Support Tickets", WidgetKind = DashboardWidgetKind.RecentRecords, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = tktMod.Id, ColumnSpan = 6, SortOrder = 70, MaxItems = 5 },
+                new UserDashboardWidget { UserDashboardId = execDash.Id, Title = "Live Activity Stream", WidgetKind = DashboardWidgetKind.RecentActivity, DataSource = DashboardDataSource.Activities, ColumnSpan = 6, SortOrder = 80, MaxItems = 6 }
+            );
+            await db.SaveChangesAsync();
+
+            var salesDash = new UserDashboard
+            {
+                Name = "Sales & Pipeline",
+                Description = "Leads pipeline breakdown, sources, and deal value tracking.",
+                OwnerId = ownerId,
+                OwnerName = ownerName,
+                IsShared = true,
+                SharedRolesCsv = $"{AppRoles.CrmManager},{AppRoles.Administrator},{AppRoles.SuperAdmin}",
+                DateRangeDays = 90
+            };
+            db.UserDashboards.Add(salesDash);
+            await db.SaveChangesAsync();
+
+            db.UserDashboardWidgets.AddRange(
+                new UserDashboardWidget { UserDashboardId = salesDash.Id, Title = "Total Leads", WidgetKind = DashboardWidgetKind.KpiCard, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = leadMod.Id, AggregateType = ReportAggregateType.Count, ColumnSpan = 4, SortOrder = 10, ColorHex = "#2563eb" },
+                new UserDashboardWidget { UserDashboardId = salesDash.Id, Title = "Avg Deal Value", WidgetKind = DashboardWidgetKind.KpiCard, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = leadMod.Id, MetricFieldName = "deal_value", AggregateType = ReportAggregateType.Average, ColumnSpan = 4, SortOrder = 20, ColorHex = "#10b981" },
+                new UserDashboardWidget { UserDashboardId = salesDash.Id, Title = "Total Pipeline", WidgetKind = DashboardWidgetKind.KpiCard, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = leadMod.Id, MetricFieldName = "deal_value", AggregateType = ReportAggregateType.Sum, ColumnSpan = 4, SortOrder = 30, ColorHex = "#f59e0b" },
+                new UserDashboardWidget { UserDashboardId = salesDash.Id, Title = "Leads by Stage", WidgetKind = DashboardWidgetKind.BarChart, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = leadMod.Id, GroupByFieldName = "status", MetricFieldName = "deal_value", AggregateType = ReportAggregateType.Sum, ColumnSpan = 6, SortOrder = 40, ColorHex = "#2563eb" },
+                new UserDashboardWidget { UserDashboardId = salesDash.Id, Title = "Leads by Source", WidgetKind = DashboardWidgetKind.PieChart, DataSource = DashboardDataSource.DynamicModule, DynamicModuleId = leadMod.Id, GroupByFieldName = "source", AggregateType = ReportAggregateType.Count, ColumnSpan = 6, SortOrder = 50, ColorHex = "#0ea5e9" }
+            );
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task GrantDefaultModulePermissionsAsync(

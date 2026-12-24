@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0",
+  "code": "helpdesk-pro",
+  "name": "Helpdesk & SLA Pack",
+  "version": "1.0.0",
+  "category": "Support",
+  "description": "Standardize SLA response policies and track customer ticket escalations with automated alerts.",
+  "icon": "bi-headset",
+  "author": "CMS Studio Team",
+  "minPlatformVersion": "1.0.0",
+  "modules": [
+    {
+      "name": "SLA Policy",
+      "displayName": "SLA Policy",
+      "pluralName": "SLA Policies",
+      "slug": "hd-sla-policies",
+      "description": "Response and resolution targets by priority tier.",
+      "icon": "bi-stopwatch",
+      "navigationGroup": "Support Ops",
+      "autoNumberPrefix": "SLA-",
+      "fields": [
+        { "name": "name", "label": "Policy Name", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "first_response_hrs", "label": "First Response (hrs)", "fieldType": "Integer", "isRequired": true, "showInGrid": true },
+        { "name": "resolution_hrs", "label": "Resolution (hrs)", "fieldType": "Integer", "isRequired": true, "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Active,Draft", "defaultValue": "Active", "isFilterable": true, "showInGrid": true }
+      ]
+    },
+    {
+      "name": "Escalation",
+      "displayName": "Escalation",
+      "pluralName": "Escalations",
+      "slug": "hd-escalations",
+      "description": "Critical customer escalations tracked against SLA policies.",
+      "icon": "bi-exclamation-diamond",
+      "navigationGroup": "Support Ops",
+      "autoNumberPrefix": "ESC-",
+      "fields": [
+        { "name": "esc_no", "label": "Escalation #", "fieldType": "AutoNumber", "autoNumberPrefix": "ESC-", "isReadOnly": true, "showInGrid": true },
+        { "name": "summary", "label": "Summary", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "policy", "label": "SLA Policy", "fieldType": "Lookup", "targetModuleSlug": "hd-sla-policies", "showInGrid": true },
+        { "name": "severity", "label": "Severity", "fieldType": "Dropdown", "optionsCsv": "SEV-1,SEV-2,SEV-3", "defaultValue": "SEV-2", "isFilterable": true, "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Open,Investigating,Resolved", "defaultValue": "Open", "isFilterable": true, "showInGrid": true }
+      ]
+    }
+  ],
+  "relationships": [],
+  "reports": [
+    { "name": "Escalations by Severity", "description": "Count of escalations grouped by severity.", "moduleSlug": "hd-escalations", "groupByFieldName": "severity", "aggregateType": "Count", "chartType": "Pie" }
+  ],
+  "workflows": [
+    { "name": "SEV-1 Escalation Alert", "description": "Alert administrators immediately for SEV-1 incidents.", "moduleSlug": "hd-escalations", "triggerType": "RecordCreated", "conditionField": "severity", "conditionOperator": "Equals", "conditionValue": "SEV-1", "actionType": "CreateNotification", "actionConfigJson": "{\"message\":\"SEV-1 Escalation logged: {title} ({number})\"}" }
+  ]
+}

@@ -1,0 +1,24 @@
+name: Template / Integration Proposal
+description: Propose a community JSON Application Template, widget, or plugin integration
+labels: ["template contribution", "help wanted"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Template or Integration Name
+      placeholder: "e.g. Clinic Management Suite / Razorpay Webhook"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Modules, Fields, Workflows, or Endpoints Included
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Compatibility Check
+      options:
+        - label: Uses valid CMS Studio Template Manifest v1.0 (no arbitrary SQL/code)
+        - label: Avoids slug collisions with built-in modules

@@ -6,7 +6,7 @@
 ![EF Core 10](https://img.shields.io/badge/EF%20Core-10.0-512BD4)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-Ready-CC2927?logo=microsoftsqlserver)
 ![Architecture](https://img.shields.io/badge/Architecture-Clean%20Architecture-0f172a)
-![Tests](https://img.shields.io/badge/Tests-16%2F16%20Passing-16a34a)
+![Tests](https://img.shields.io/badge/Tests-23%2F23%20Passing-16a34a)
 ![License](https://img.shields.io/badge/License-MIT-2563eb)
 
 **CMS Studio** is a production-oriented **ASP.NET Core 10 LTS** flagship portfolio platform that combines two products into one unified, extensible system:
@@ -17,6 +17,13 @@
 ---
 
 ## Screenshots
+
+### Application Template Gallery & Custom Dashboard Builder (v1.1)
+![Custom Dashboard Builder — Drag-and-Drop Widgets](docs/screenshots/18-custom-dashboard-builder.png)
+
+![Application Template Gallery — 5 Ready-Made Business Apps](docs/screenshots/16-template-gallery.png)
+
+![Template Details — HR Management Suite Manifest](docs/screenshots/17-template-details.png)
 
 ### Admin Studio Dashboard (Light & Dark Themes)
 ![Admin Dashboard (Light Mode)](docs/screenshots/04-admin-dashboard.png)
@@ -153,6 +160,13 @@ CMSStudio/
 | `GET` | `/api/v1/forms` | JWT (`platform.forms.view`) | List form definitions |
 | `POST` | `/api/v1/forms/{slug}/submit` | Public (rate-limited) | Submit public form (syncs to CRM module) |
 | `GET` | `/api/v1/audit` | JWT (`security.audit.view`) | Query recent immutable audit entries |
+| `GET` | `/api/v1/templates` | JWT (`platform.templates.view`) | List available & installed application templates |
+| `POST` | `/api/v1/templates/import` | JWT (`platform.templates.manage`) | Validate & import a v1.0 JSON template manifest |
+| `POST` | `/api/v1/templates/{id}/install` | JWT (`platform.templates.manage`) | Transactionally install template modules, reports & workflows |
+| `POST` | `/api/v1/templates/{id}/uninstall` | JWT (`platform.templates.manage`) | Safely uninstall template (blocked if records exist) |
+| `GET` | `/api/v1/dashboards` | JWT (`platform.dashboards.view`) | List personal & role-shared custom dashboards |
+| `GET` | `/api/v1/dashboards/{id}/render` | JWT (`platform.dashboards.view`) | Render live authorized widget metrics & charts |
+| `POST` | `/api/v1/dashboards` | JWT (`platform.dashboards.manage`) | Create or update a custom dashboard |
 
 ---
 

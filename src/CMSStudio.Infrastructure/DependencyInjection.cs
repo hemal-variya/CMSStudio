@@ -71,6 +71,8 @@ public static class DependencyInjection
         services.AddScoped<IFormService, FormService>();
         services.AddScoped<IWorkflowService, WorkflowService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<ITemplateService, TemplateService>();
+        services.AddScoped<IDashboardBuilderService, DashboardBuilderService>();
 
         // Configurable Background Jobs Runner: BuiltIn (default) or Hangfire (distributed SQL Server)
         var jobProvider = configuration["BackgroundJobs:Provider"]?.Trim() ?? "BuiltIn";

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0",
+  "code": "real-estate-crm",
+  "name": "Real Estate CRM",
+  "version": "1.0.0",
+  "category": "Sales",
+  "description": "Buyer pipeline, financing status, and scheduled property showings with conversion reporting.",
+  "icon": "bi-buildings",
+  "author": "CMS Studio Team",
+  "minPlatformVersion": "1.0.0",
+  "modules": [
+    {
+      "name": "Buyer",
+      "displayName": "Buyer",
+      "pluralName": "Property Buyers",
+      "slug": "re-buyers",
+      "description": "Prospective buyers, budgets, and pre-approval statuses.",
+      "icon": "bi-person-lines-fill",
+      "navigationGroup": "Real Estate",
+      "autoNumberPrefix": "BYR-",
+      "fields": [
+        { "name": "buyer_code", "label": "Buyer ID", "fieldType": "AutoNumber", "autoNumberPrefix": "BYR-", "isReadOnly": true, "showInGrid": true },
+        { "name": "name", "label": "Buyer Name", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "email", "label": "Email", "fieldType": "Email", "isRequired": true, "showInGrid": true },
+        { "name": "max_budget", "label": "Max Budget", "fieldType": "Currency", "showInGrid": true },
+        { "name": "status", "label": "Stage", "fieldType": "Dropdown", "optionsCsv": "Inquiry,Pre-Approved,Touring,Offer Made,Closed", "defaultValue": "Inquiry", "isFilterable": true, "showInGrid": true }
+      ]
+    },
+    {
+      "name": "Showing",
+      "displayName": "Showing",
+      "pluralName": "Property Showings",
+      "slug": "re-showings",
+      "description": "Scheduled property tours linked directly to buyers.",
+      "icon": "bi-calendar-event",
+      "navigationGroup": "Real Estate",
+      "autoNumberPrefix": "SHW-",
+      "fields": [
+        { "name": "title", "label": "Listing / Visit", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "buyer", "label": "Buyer", "fieldType": "Relation", "targetModuleSlug": "re-buyers", "isRequired": true, "showInGrid": true },
+        { "name": "visit_date", "label": "Visit Date", "fieldType": "DateTime", "isRequired": true, "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Scheduled,Completed,No Show,Cancelled", "defaultValue": "Scheduled", "isFilterable": true, "showInGrid": true }
+      ]
+    }
+  ],
+  "relationships": [],
+  "reports": [
+    { "name": "Buyers by Stage", "description": "Active buyer pipeline by qualification stage.", "moduleSlug": "re-buyers", "groupByFieldName": "status", "aggregateType": "Count", "chartType": "Bar" }
+  ],
+  "workflows": []
+}

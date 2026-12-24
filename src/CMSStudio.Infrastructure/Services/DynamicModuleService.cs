@@ -377,7 +377,10 @@ public sealed class DynamicModuleService(
         if (hasRecords)
             return Result.Failure("Cannot delete a module that contains records. Deactivate or remove its records first.");
 
-        db.DynamicModules.Remove(module);
+        module.IsDeleted = true;
+        module.DeletedAt = DateTimeOffset.UtcNow;
+        module.IsPublished = false;
+        module.IsEnabled = false;
         await db.SaveChangesAsync(ct);
         await audit.LogAsync("ModuleDeleted", nameof(DynamicModule), moduleId.ToString(), new { module.Slug }, ct);
         return Result.Success();

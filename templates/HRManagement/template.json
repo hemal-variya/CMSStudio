@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0",
+  "code": "hr-management",
+  "name": "HR Management Suite",
+  "version": "1.0.0",
+  "category": "HR",
+  "description": "Manage departments, employee leave requests, and attendance logs with automated approval notifications and headcount reporting.",
+  "icon": "bi-person-workspace",
+  "author": "CMS Studio Team",
+  "minPlatformVersion": "1.0.0",
+  "modules": [
+    {
+      "name": "Department",
+      "displayName": "Department",
+      "pluralName": "HR Departments",
+      "slug": "hr-departments",
+      "description": "Organizational units, cost centers, and department budgets.",
+      "icon": "bi-diagram-2",
+      "navigationGroup": "HR Suite",
+      "autoNumberPrefix": "DPT-",
+      "fields": [
+        { "name": "code", "label": "Dept Code", "fieldType": "AutoNumber", "autoNumberPrefix": "DPT-", "isReadOnly": true, "showInGrid": true },
+        { "name": "name", "label": "Department Name", "fieldType": "Text", "isRequired": true, "isUnique": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "cost_center", "label": "Cost Center", "fieldType": "Text", "showInGrid": true },
+        { "name": "annual_budget", "label": "Annual Budget", "fieldType": "Currency", "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Active,Restructuring,Archived", "defaultValue": "Active", "isFilterable": true, "showInGrid": true }
+      ]
+    },
+    {
+      "name": "Leave Request",
+      "displayName": "Leave Request",
+      "pluralName": "Leave Requests",
+      "slug": "hr-leave-requests",
+      "description": "Employee time-off submissions linked to departments with approval statuses.",
+      "icon": "bi-calendar-check",
+      "navigationGroup": "HR Suite",
+      "autoNumberPrefix": "LVR-",
+      "fields": [
+        { "name": "request_no", "label": "Request #", "fieldType": "AutoNumber", "autoNumberPrefix": "LVR-", "isReadOnly": true, "showInGrid": true },
+        { "name": "employee_name", "label": "Employee Name", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "department", "label": "Department", "fieldType": "Lookup", "targetModuleSlug": "hr-departments", "isFilterable": true, "showInGrid": true },
+        { "name": "leave_type", "label": "Leave Type", "fieldType": "Dropdown", "optionsCsv": "Annual,Sick,Parental,Unpaid,Remote", "isFilterable": true, "showInGrid": true },
+        { "name": "start_date", "label": "Start Date", "fieldType": "Date", "isRequired": true, "showInGrid": true },
+        { "name": "days", "label": "Days", "fieldType": "Integer", "isRequired": true, "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Pending,Approved,Rejected", "defaultValue": "Pending", "isFilterable": true, "showInGrid": true }
+      ]
+    }
+  ],
+  "relationships": [],
+  "reports": [
+    { "name": "Leave Requests by Type", "description": "Breakdown of time-off requests.", "moduleSlug": "hr-leave-requests", "groupByFieldName": "leave_type", "aggregateType": "Count", "chartType": "Doughnut" }
+  ],
+  "workflows": [
+    { "name": "HR Leave Alert", "description": "Notify HR admins when a new leave request is submitted.", "moduleSlug": "hr-leave-requests", "triggerType": "RecordCreated", "actionType": "CreateNotification", "actionConfigJson": "{\"message\":\"New leave request submitted: {title} ({number})\"}" }
+  ]
+}

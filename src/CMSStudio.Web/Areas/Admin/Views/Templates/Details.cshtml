@@ -1,0 +1,102 @@
+@model TemplateDetailDto
+@{
+    ViewData["Title"] = Model.Name;
+}
+<div class="studio-page-header">
+    <div>
+        <a href="/Admin/Templates" class="small text-muted text-decoration-none">&larr; Back to Template Gallery</a>
+        <h1 class="studio-page-title mt-1">
+            <i class="bi @Model.Icon me-2 text-primary"></i>@Model.Name
+            <span class="badge badge-soft-secondary fs-6 align-middle ms-2">v@(Model.Version)</span>
+            <span class="badge fs-6 align-middle ms-1 @(Model.IsInstalled ? "badge-soft-success" : "badge-soft-warning")">
+                @(Model.IsInstalled ? "Installed" : "Not Installed")
+            </span>
+        </h1>
+        <p class="text-muted small mb-0">@Model.Description &middot; By @Model.Author &middot; Schema v@(Model.SchemaVersion)</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="/Admin/Templates/Export/@Model.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Export JSON</a>
+        <form asp-action="Duplicate" asp-route-id="@Model.Id" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-copy me-1"></i>Duplicate</button>
+        </form>
+        @if (Model.IsInstalled)
+        {
+            <form asp-action="Uninstall" asp-route-id="@Model.Id" method="post" data-confirm="Uninstall '@Model.Name'? Modules containing user records will be protected.">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Uninstall</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Install" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-rocket-takeoff me-1"></i>Install Template</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="studio-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Included Modules (@Model.Manifest.Modules.Count)</h6>
+            @foreach (var mod in Model.Manifest.Modules)
+            {
+                <div class="border rounded-3 p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-bold"><i class="bi @mod.Icon me-2 text-primary"></i>@mod.PluralName <code class="small text-muted ms-1">/@mod.Slug</code></div>
+                        <span class="badge badge-soft-secondary">@mod.NavigationGroup</span>
+                    </div>
+                    <p class="small text-muted mb-2">@mod.Description</p>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var f in mod.Fields)
+                        {
+                            <span class="badge bg-body-tertiary text-body border">@f.Label <span class="text-muted">(@f.FieldType)</span></span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="studio-card p-4">
+            <h6 class="fw-bold mb-2">Manifest JSON</h6>
+            <pre class="bg-body-tertiary p-3 rounded-3 small mb-0" style="max-height:360px;overflow:auto"><code>@Model.ManifestJson</code></pre>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="studio-card p-3 mb-4">
+            <h6 class="fw-bold mb-3">Included Reports (@Model.Manifest.Reports.Count)</h6>
+            @if (Model.Manifest.Reports.Count == 0) { <div class="small text-muted">None</div> }
+            @foreach (var r in Model.Manifest.Reports)
+            {
+                <div class="border rounded-2 p-2 mb-2 small">
+                    <div class="fw-semibold">@r.Name</div>
+                    <div class="text-muted">@r.AggregateType &middot; @r.ChartType</div>
+                </div>
+            }
+        </div>
+        <div class="studio-card p-3 mb-4">
+            <h6 class="fw-bold mb-3">Included Workflows (@Model.Manifest.Workflows.Count)</h6>
+            @if (Model.Manifest.Workflows.Count == 0) { <div class="small text-muted">None</div> }
+            @foreach (var w in Model.Manifest.Workflows)
+            {
+                <div class="border rounded-2 p-2 mb-2 small">
+                    <div class="fw-semibold">@w.Name</div>
+                    <div class="text-muted">@w.TriggerType &rarr; @w.ActionType</div>
+                </div>
+            }
+        </div>
+        @if (Model.InstalledItemSummaries.Count > 0)
+        {
+            <div class="studio-card p-3">
+                <h6 class="fw-bold mb-2">Installed Resources</h6>
+                <div class="small text-muted mb-2">Installed @Model.InstalledAt?.ToString("MMM dd, yyyy HH:mm")</div>
+                <ul class="small mb-0 ps-3">
+                    @foreach (var item in Model.InstalledItemSummaries) { <li>@item</li> }
+                </ul>
+            </div>
+        }
+    </div>
+</div>

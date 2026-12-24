@@ -1,0 +1,113 @@
+@model List<TemplateListItemDto>
+@{
+    ViewData["Title"] = "Application Template Gallery";
+    var categories = ViewBag.Categories as List<string> ?? [];
+    var search = ViewBag.Search as string;
+    var activeCat = ViewBag.ActiveCategory as string;
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title">Application Template Gallery</h1>
+        <p class="text-muted small mb-0">Install ready-made business apps (modules, fields, relationships, reports &amp; workflows) with one click — or import versioned JSON manifests.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#importTemplateModal">
+        <i class="bi bi-file-earmark-arrow-up me-1"></i>Import Template JSON
+    </button>
+</div>
+
+<div class="studio-card p-3 mb-4">
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <div class="d-flex flex-wrap gap-1">
+            <a href="/Admin/Templates" class="btn btn-sm @(activeCat == null ? "btn-primary" : "btn-outline-secondary")">All</a>
+            @foreach (var c in categories)
+            {
+                <a href="/Admin/Templates?category=@Uri.EscapeDataString(c)&q=@search" class="btn btn-sm @(activeCat == c ? "btn-primary" : "btn-outline-secondary")">@c</a>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <input type="hidden" name="category" value="@activeCat" />
+            <input type="text" name="q" value="@search" class="form-control form-control-sm" style="width:240px" placeholder="Search templates..." />
+            <button type="submit" class="btn btn-sm btn-primary">Search</button>
+        </div>
+    </form>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="studio-card studio-empty">
+        <i class="bi bi-grid-3x3-gap"></i>
+        <h5>No templates matched</h5>
+        <p class="small mb-0">Try clearing filters or import a custom JSON template manifest.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var t in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="studio-card p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="studio-kpi-icon badge-soft-primary"><i class="bi @t.Icon fs-5"></i></span>
+                            <div>
+                                <div class="fw-bold">@t.Name</div>
+                                <div class="text-muted" style="font-size:.75rem">@t.Category &middot; v@(t.Version)</div>
+                            </div>
+                        </div>
+                        <span class="badge @(t.IsInstalled ? "badge-soft-success" : "badge-soft-secondary")">
+                            @(t.IsInstalled ? "Installed" : "Available")
+                        </span>
+                    </div>
+                    <p class="text-muted small flex-grow-1">@t.Description</p>
+                    <div class="d-flex flex-wrap gap-2 small text-muted pb-3 mb-3 border-bottom">
+                        <span><i class="bi bi-boxes me-1"></i>@t.ModuleCount modules</span>
+                        <span><i class="bi bi-input-cursor-text me-1"></i>@t.FieldCount fields</span>
+                        <span><i class="bi bi-bar-chart me-1"></i>@t.ReportCount reports</span>
+                        <span><i class="bi bi-diagram-3 me-1"></i>@t.WorkflowCount workflows</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="/Admin/Templates/Details/@t.Id" class="btn btn-sm btn-outline-primary flex-grow-1">Preview &amp; Details</a>
+                        @if (!t.IsInstalled)
+                        {
+                            <form asp-action="Install" asp-route-id="@t.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Install</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Import Modal -->
+<div class="modal fade" id="importTemplateModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-action="Import" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Import Template Package (JSON)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">Upload a validated v1.0 CMS Studio template manifest (max 512 KB) or paste JSON below. No arbitrary SQL or code is ever executed.</p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Upload JSON file</label>
+                        <input type="file" name="jsonFile" accept=".json,application/json" class="form-control form-control-sm" />
+                    </div>
+                    <div>
+                        <label class="form-label small fw-medium">Or paste manifest JSON</label>
+                        <textarea name="rawJson" rows="8" class="form-control form-control-sm font-monospace" placeholder='{"schemaVersion":"1.0","code":"my-app","name":"My App","version":"1.0.0","modules":[...]}'></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Validate &amp; Import</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

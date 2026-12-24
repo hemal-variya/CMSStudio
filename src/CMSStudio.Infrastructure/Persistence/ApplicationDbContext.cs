@@ -70,6 +70,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+    public DbSet<TemplatePackage> TemplatePackages => Set<TemplatePackage>();
+    public DbSet<TemplateInstallationItem> TemplateInstallationItems => Set<TemplateInstallationItem>();
+    public DbSet<UserDashboard> UserDashboards => Set<UserDashboard>();
+    public DbSet<UserDashboardWidget> UserDashboardWidgets => Set<UserDashboardWidget>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -379,6 +383,43 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
         {
             e.HasIndex(x => new { x.TenantId, x.CreatedAt });
             e.HasQueryFilter(x => x.TenantId == ActiveTenantId);
+        });
+
+        // Next-Gen Platform: Template Gallery & Custom Dashboards
+        builder.Entity<TemplatePackage>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.Code });
+            e.HasQueryFilter(x => !x.IsDeleted && x.TenantId == ActiveTenantId);
+            e.Property(x => x.Code).HasMaxLength(100);
+            e.Property(x => x.Name).HasMaxLength(160);
+            e.Property(x => x.Version).HasMaxLength(32);
+            e.Property(x => x.Category).HasMaxLength(60);
+            e.Property(x => x.RowVersion).IsRowVersion();
+        });
+
+        builder.Entity<TemplateInstallationItem>(e =>
+        {
+            e.HasIndex(x => new { x.TemplatePackageId, x.ItemType });
+            e.HasQueryFilter(x => x.TenantId == ActiveTenantId);
+            e.HasOne(x => x.TemplatePackage).WithMany(t => t.InstalledItems).HasForeignKey(x => x.TemplatePackageId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UserDashboard>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.OwnerId });
+            e.HasQueryFilter(x => !x.IsDeleted && x.TenantId == ActiveTenantId);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.RowVersion).IsRowVersion();
+        });
+
+        builder.Entity<UserDashboardWidget>(e =>
+        {
+            e.HasIndex(x => new { x.UserDashboardId, x.SortOrder });
+            e.HasQueryFilter(x => !x.IsDeleted && x.TenantId == ActiveTenantId);
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.Property(x => x.ColorHex).HasMaxLength(20);
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.HasOne(x => x.UserDashboard).WithMany(d => d.Widgets).HasForeignKey(x => x.UserDashboardId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

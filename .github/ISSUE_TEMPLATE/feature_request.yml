@@ -1,0 +1,30 @@
+name: Feature Request
+description: Propose a new capability, builder enhancement, or UX improvement
+labels: ["feature request", "needs discussion"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workflow or pain point does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Template Gallery
+        - Custom Dashboard Builder
+        - Dynamic CRM Engine
+        - CMS / Public Site
+        - Workflows & Forms
+        - REST API / SDK
+        - Security / Enterprise
+        - Documentation

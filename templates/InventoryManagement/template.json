@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0",
+  "code": "inventory-suite",
+  "name": "Inventory & Procurement",
+  "version": "1.0.0",
+  "category": "Operations",
+  "description": "Track approved suppliers and purchase orders with live formula-computed order totals and reorder alerts.",
+  "icon": "bi-truck",
+  "author": "CMS Studio Team",
+  "minPlatformVersion": "1.0.0",
+  "modules": [
+    {
+      "name": "Supplier",
+      "displayName": "Supplier",
+      "pluralName": "Suppliers",
+      "slug": "inv-suppliers",
+      "description": "Vendor directory, contact emails, and lead times.",
+      "icon": "bi-shop",
+      "navigationGroup": "Procurement",
+      "autoNumberPrefix": "SUP-",
+      "fields": [
+        { "name": "code", "label": "Supplier Code", "fieldType": "AutoNumber", "autoNumberPrefix": "SUP-", "isReadOnly": true, "showInGrid": true },
+        { "name": "name", "label": "Supplier Name", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "email", "label": "Order Email", "fieldType": "Email", "showInGrid": true },
+        { "name": "lead_time_days", "label": "Lead Time (Days)", "fieldType": "Integer", "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Approved,Pending Review,Suspended", "defaultValue": "Approved", "isFilterable": true, "showInGrid": true }
+      ]
+    },
+    {
+      "name": "Purchase Order",
+      "displayName": "Purchase Order",
+      "pluralName": "Purchase Orders",
+      "slug": "inv-purchase-orders",
+      "description": "Vendor purchase orders with live [quantity] * [unit_cost] formula.",
+      "icon": "bi-cart-check",
+      "navigationGroup": "Procurement",
+      "autoNumberPrefix": "PO-",
+      "fields": [
+        { "name": "po_number", "label": "PO #", "fieldType": "AutoNumber", "autoNumberPrefix": "PO-", "isReadOnly": true, "showInGrid": true },
+        { "name": "title", "label": "Order Item", "fieldType": "Text", "isRequired": true, "isPrimaryTitle": true, "showInGrid": true },
+        { "name": "supplier", "label": "Supplier", "fieldType": "Relation", "targetModuleSlug": "inv-suppliers", "isRequired": true, "showInGrid": true },
+        { "name": "quantity", "label": "Quantity", "fieldType": "Integer", "isRequired": true, "showInGrid": true },
+        { "name": "unit_cost", "label": "Unit Cost", "fieldType": "Currency", "isRequired": true, "showInGrid": true },
+        { "name": "total_cost", "label": "Total Cost", "fieldType": "Formula", "formulaExpression": "[quantity] * [unit_cost]", "isReadOnly": true, "showInGrid": true },
+        { "name": "status", "label": "Status", "fieldType": "Dropdown", "optionsCsv": "Draft,Submitted,Received,Cancelled", "defaultValue": "Draft", "isFilterable": true, "showInGrid": true }
+      ]
+    }
+  ],
+  "relationships": [],
+  "reports": [
+    { "name": "PO Spend by Status", "description": "Total procurement cost grouped by order status.", "moduleSlug": "inv-purchase-orders", "groupByFieldName": "status", "metricFieldName": "total_cost", "aggregateType": "Sum", "chartType": "Bar" }
+  ],
+  "workflows": [
+    { "name": "New PO Alert", "description": "Notify administrators when a purchase order is raised.", "moduleSlug": "inv-purchase-orders", "triggerType": "RecordCreated", "actionType": "CreateNotification", "actionConfigJson": "{\"message\":\"Purchase order created: {title} ({number})\"}" }
+  ]
+}

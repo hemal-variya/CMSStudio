@@ -1,0 +1,244 @@
+@model UserDashboardDto?
+@{
+    ViewData["Title"] = "Custom Dashboards";
+    var allDashboards = ViewBag.AllDashboards as List<UserDashboardDto> ?? [];
+    var modules = ViewBag.Modules as List<DynamicModuleListItemDto> ?? [];
+    var rendered = ViewBag.RenderedWidgets as List<RenderedDashboardWidgetDto> ?? [];
+    var allRoles = ViewBag.AllRoles as string[] ?? [];
+    var days = (int)(ViewBag.Days ?? 30);
+    var chartInitScripts = new List<string>();
+}
+<div class="studio-page-header">
+    <div>
+        <h1 class="studio-page-title">Custom Dashboard Builder</h1>
+        <p class="text-muted small mb-0">Build personal or role-shared dashboards. Drag and drop any widget to reorder your layout.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model is not null)
+        {
+            <form method="get" class="d-flex gap-2">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <select name="days" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="7" selected="@(days == 7)">Last 7 days</option>
+                    <option value="30" selected="@(days == 30)">Last 30 days</option>
+                    <option value="90" selected="@(days == 90)">Last 90 days</option>
+                    <option value="365" selected="@(days == 365)">Last 12 months</option>
+                </select>
+            </form>
+            @if (Model.CanEdit)
+            {
+                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addWidgetModal"><i class="bi bi-plus-square me-1"></i>Add Widget</button>
+            }
+            <form asp-action="Duplicate" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-copy me-1"></i>Duplicate</button>
+            </form>
+        }
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newDashboardModal"><i class="bi bi-plus-lg me-1"></i>New Dashboard</button>
+    </div>
+</div>
+
+<!-- Dashboard Switcher Pills -->
+@if (allDashboards.Count > 0)
+{
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var d in allDashboards)
+            {
+                <a href="/Admin/Dashboards?id=@d.Id&days=@days" class="btn btn-sm @(Model?.Id == d.Id ? "btn-primary" : "btn-outline-secondary")">
+                    <i class="bi @(d.IsShared ? "bi-people" : "bi-person") me-1"></i>@d.Name
+                </a>
+            }
+        </div>
+        @if (Model is { CanEdit: true })
+        {
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete dashboard '@Model.Name'?">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-link text-danger text-decoration-none p-0"><i class="bi bi-trash me-1"></i>Delete Dashboard</button>
+            </form>
+        }
+    </div>
+}
+
+@if (Model is null)
+{
+    <div class="studio-card studio-empty">
+        <i class="bi bi-layout-wtf"></i>
+        <h5>No dashboards yet</h5>
+        <p class="small">Create your first custom dashboard with KPI cards, charts, and activity feeds.</p>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newDashboardModal">Create Dashboard</button>
+    </div>
+}
+else
+{
+    @Html.AntiForgeryToken()
+    <div class="row g-3" data-sortable-widgets data-reorder-url="/Admin/Dashboards/ReorderWidgets/@Model.Id">
+        @foreach (var rw in rendered)
+        {
+            var w = rw.Definition;
+            var canvasId = $"wchart_{w.Id:N}";
+            <div class="col-md-6 col-xl-@Math.Clamp(w.ColumnSpan, 3, 12)" draggable="@(Model.CanEdit ? "true" : "false")" data-widget-id="@w.Id">
+                <div class="studio-card h-100 p-3 d-flex flex-column" style="@(Model.CanEdit ? "cursor:grab" : "")">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="small fw-semibold text-muted d-flex align-items-center gap-1">
+                            @if (Model.CanEdit) { <i class="bi bi-grip-vertical opacity-50"></i> }
+                            <span>@w.Title</span>
+                        </div>
+                        @if (Model.CanEdit)
+                        {
+                            <form asp-action="DeleteWidget" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="widgetId" value="@w.Id" />
+                                <input type="hidden" name="dashboardId" value="@Model.Id" />
+                                <button type="submit" class="btn btn-sm btn-link text-muted p-0" title="Remove widget">&times;</button>
+                            </form>
+                        }
+                    </div>
+
+                    @if (!rw.IsAuthorized)
+                    {
+                        <div class="text-muted small py-4 text-center"><i class="bi bi-shield-lock d-block fs-4 mb-1"></i>Restricted data source</div>
+                    }
+                    else if (w.WidgetKind == DashboardWidgetKind.KpiCard)
+                    {
+                        <div class="d-flex justify-content-between align-items-end mt-auto">
+                            <div>
+                                <div class="studio-kpi-value" style="color:@w.ColorHex">
+                                    @(w.AggregateType is ReportAggregateType.Sum or ReportAggregateType.Average && !string.IsNullOrEmpty(w.MetricFieldName)
+                                        ? rw.KpiValue.ToString("N0")
+                                        : rw.KpiValue.ToString("0.##"))
+                                </div>
+                                <div class="text-muted" style="font-size:.74rem">@rw.KpiSubtitle</div>
+                            </div>
+                            <span class="rounded-3 d-inline-flex align-items-center justify-content-center" style="width:38px;height:38px;background:@(w.ColorHex)20;color:@w.ColorHex">
+                                <i class="bi bi-graph-up-arrow"></i>
+                            </span>
+                        </div>
+                    }
+                    else if (w.WidgetKind == DashboardWidgetKind.RecentRecords)
+                    {
+                        <div class="table-responsive">
+                            <table class="table studio-table small mb-0">
+                                <tbody>
+                                    @foreach (var rec in rw.RecentRecords)
+                                    {
+                                        <tr>
+                                            <td><a href="/Admin/Data/@rec.ModuleSlug/Details/@rec.Id" class="fw-medium text-decoration-none">@rec.DisplayTitle</a></td>
+                                            <td class="text-end">@if (!string.IsNullOrEmpty(rec.Status)) { <span class="badge badge-soft-primary">@rec.Status</span> }</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else if (w.WidgetKind == DashboardWidgetKind.RecentActivity)
+                    {
+                        <div>
+                            @foreach (var a in rw.RecentActivities)
+                            {
+                                <div class="d-flex gap-2 mb-2 small">
+                                    <i class="bi @a.Icon text-primary mt-1"></i>
+                                    <div>
+                                        <div class="fw-medium">@a.Summary</div>
+                                        <div class="text-muted" style="font-size:.7rem">@a.CreatedAt.ToString("MMM dd, HH:mm")</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        var cType = w.WidgetKind switch
+                        {
+                            DashboardWidgetKind.LineChart => "line",
+                            DashboardWidgetKind.PieChart => "pie",
+                            DashboardWidgetKind.DoughnutChart => "doughnut",
+                            _ => "bar"
+                        };
+                        var labels = System.Text.Json.JsonSerializer.Serialize(rw.ChartPoints.Select(p => p.Label));
+                        var vals = System.Text.Json.JsonSerializer.Serialize(rw.ChartPoints.Select(p => p.Value));
+                        <div style="height:240px"><canvas id="@canvasId"></canvas></div>
+                        chartInitScripts.Add($"new Chart(document.getElementById('{canvasId}'), {{ type: '{cType}', data: {{ labels: {labels}, datasets: [{{ label: '{w.Title.Replace("'", "\\'")}', data: {vals}, backgroundColor: {(cType is "bar" or "line" ? $"'{w.ColorHex}'" : "['#2563eb','#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ef4444','#64748b']")}, borderColor: '{w.ColorHex}', borderRadius: 6 }}] }}, options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ display: {(cType is "pie" or "doughnut" ? "true" : "false")} }} }} }} }});");
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- New Dashboard Modal -->
+<div class="modal fade" id="newDashboardModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="Save" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title fw-bold">Create Custom Dashboard</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small fw-medium">Dashboard Name *</label><input type="text" name="Name" class="form-control form-control-sm" required /></div>
+                    <div class="mb-2"><label class="form-label small fw-medium">Description</label><input type="text" name="Description" class="form-control form-control-sm" /></div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Default Date Range (Days)</label>
+                        <input type="number" name="DateRangeDays" value="30" min="7" max="365" class="form-control form-control-sm" />
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" name="IsShared" value="true" id="dashShared" />
+                        <label class="form-check-label small" for="dashShared">Share with team roles</label>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-medium">Shared Roles (optional, comma-separated)</label>
+                        <input type="text" name="SharedRolesCsv" class="form-control form-control-sm" placeholder="@string.Join(",", allRoles.Take(3))" />
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Create Dashboard</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (Model is { CanEdit: true })
+{
+    <div class="modal fade" id="addWidgetModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-action="SaveWidget" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="UserDashboardId" value="@Model.Id" />
+                    <div class="modal-header"><h5 class="modal-title fw-bold">Add Dashboard Widget</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <div class="mb-2"><label class="form-label small fw-medium">Title *</label><input type="text" name="Title" class="form-control form-control-sm" required placeholder="e.g. Revenue by Status" /></div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small fw-medium">Widget Type</label><select name="WidgetKind" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<CMSStudio.Domain.Entities.Platform.DashboardWidgetKind>()"></select></div>
+                            <div class="col-6"><label class="form-label small fw-medium">Data Source</label><select name="DataSource" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<CMSStudio.Domain.Entities.Platform.DashboardDataSource>()"></select></div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-medium">Dynamic Module (if DynamicModule source)</label>
+                            <select name="DynamicModuleId" class="form-select form-select-sm">
+                                <option value="">— Select Module —</option>
+                                @foreach (var m in modules) { <option value="@m.Id">@m.PluralName</option> }
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small fw-medium">Group By Field</label><input type="text" name="GroupByFieldName" class="form-control form-control-sm" placeholder="status" /></div>
+                            <div class="col-6"><label class="form-label small fw-medium">Metric Field (Sum/Avg)</label><input type="text" name="MetricFieldName" class="form-control form-control-sm" placeholder="grand_total" /></div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-4"><label class="form-label small fw-medium">Aggregate</label><select name="AggregateType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<ReportAggregateType>()"></select></div>
+                            <div class="col-4"><label class="form-label small fw-medium">Width (3-12)</label><select name="ColumnSpan" class="form-select form-select-sm"><option value="3">3 (Quarter)</option><option value="4" selected>4 (Third)</option><option value="6">6 (Half)</option><option value="12">12 (Full)</option></select></div>
+                            <div class="col-4"><label class="form-label small fw-medium">Accent</label><input type="color" name="ColorHex" value="#2563eb" class="form-control form-control-color form-control-sm w-100" /></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Add Widget</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    @foreach (var s in chartInitScripts)
+    {
+        @Html.Raw(s + "\n")
+    }
+</script>
+}

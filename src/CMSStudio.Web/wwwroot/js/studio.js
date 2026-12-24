@@ -254,6 +254,41 @@
       document.addEventListener('input', runAll);
       runAll();
     }
+
+    // Drag & Drop Custom Dashboard Widget Reordering
+    const widgetGrid = document.querySelector('[data-sortable-widgets]');
+    if (widgetGrid) {
+      let draggedCard = null;
+      widgetGrid.querySelectorAll('[data-widget-id]').forEach(card => {
+        card.addEventListener('dragstart', () => {
+          draggedCard = card;
+          card.classList.add('opacity-50');
+        });
+        card.addEventListener('dragend', async () => {
+          card.classList.remove('opacity-50');
+          draggedCard = null;
+          const url = widgetGrid.getAttribute('data-reorder-url');
+          const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+          const ids = Array.from(widgetGrid.querySelectorAll('[data-widget-id]')).map(el => el.getAttribute('data-widget-id'));
+          if (url && ids.length > 0) {
+            try {
+              await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token || '' },
+                body: JSON.stringify(ids)
+              });
+            } catch (e) { console.error('Widget reorder failed', e); }
+          }
+        });
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          if (!draggedCard || draggedCard === card) return;
+          const rect = card.getBoundingClientRect();
+          const after = (e.clientX - rect.left) > (rect.width / 2);
+          card.parentNode.insertBefore(draggedCard, after ? card.nextSibling : card);
+        });
+      });
+    }
   });
 
   function updateThemeIcon() {
