@@ -80,6 +80,11 @@ public interface IFileStorageService
     bool ValidateFileSignature(Stream stream, string extension, out string detectedCategory);
 }
 
+public interface IExcelExportService
+{
+    byte[] BuildWorkbook(string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string?>> rows);
+}
+
 public interface IAuditService
 {
     Task LogAsync(string action, string entityName, string? entityId, object? changes = null, CancellationToken ct = default);
@@ -141,6 +146,7 @@ public interface IDynamicRecordService
     Task<Result<int>> BulkDeleteAsync(string moduleSlug, IReadOnlyList<Guid> recordIds, CancellationToken ct = default);
     Task<List<LookupOptionDto>> GetLookupOptionsAsync(Guid targetModuleId, string? search = null, CancellationToken ct = default);
     Task<byte[]> ExportCsvAsync(string moduleSlug, QueryOptions options, CancellationToken ct = default);
+    Task<byte[]> ExportExcelAsync(string moduleSlug, QueryOptions options, CancellationToken ct = default);
     Task<Result<CsvImportResultDto>> ImportCsvAsync(string moduleSlug, Stream csvStream, CancellationToken ct = default);
     Task<Result<DynamicRecordAttachmentDto>> AddAttachmentAsync(string moduleSlug, Guid recordId, Guid mediaFileId, string? description, CancellationToken ct = default);
     Task<Result> DeleteAttachmentAsync(Guid attachmentId, CancellationToken ct = default);
@@ -200,6 +206,7 @@ public interface IFormService
     Task<Result<Guid>> SubmitFormAsync(string slug, IDictionary<string, string?> values, string? ipAddress, string? userAgent, string? honeypot, CancellationToken ct = default);
     Task<List<FormSubmission>> GetSubmissionsAsync(Guid formId, CancellationToken ct = default);
     Task<byte[]> ExportSubmissionsCsvAsync(Guid formId, CancellationToken ct = default);
+    Task<byte[]> ExportSubmissionsExcelAsync(Guid formId, CancellationToken ct = default);
 }
 
 public interface IWorkflowService
@@ -219,6 +226,7 @@ public interface IReportService
     Task<Result> DeleteReportAsync(Guid id, CancellationToken ct = default);
     Task<Result<ReportResultDto>> RunReportAsync(Guid reportId, DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken ct = default);
     Task<Result<byte[]>> ExportReportCsvAsync(Guid reportId, CancellationToken ct = default);
+    Task<Result<byte[]>> ExportReportExcelAsync(Guid reportId, CancellationToken ct = default);
 }
 
 public interface ISettingsService

@@ -34,7 +34,19 @@
             {
                 var val = Model.Values.GetValueOrDefault(f.Name) ?? (isNew ? f.DefaultValue : null);
                 var col = Math.Clamp(f.ColumnSpan, 2, 12);
-                <div class="col-md-@col">
+                string? condField = null, condOp = null, condVal = null;
+                if (!string.IsNullOrWhiteSpace(f.ConditionalVisibilityJson))
+                {
+                    try
+                    {
+                        using var doc = System.Text.Json.JsonDocument.Parse(f.ConditionalVisibilityJson);
+                        if (doc.RootElement.TryGetProperty("field", out var pf)) condField = pf.GetString();
+                        if (doc.RootElement.TryGetProperty("operator", out var po)) condOp = po.GetString();
+                        if (doc.RootElement.TryGetProperty("value", out var pv)) condVal = pv.GetString();
+                    }
+                    catch { }
+                }
+                <div class="col-md-@col" data-cond-field="@condField" data-cond-op="@condOp" data-cond-val="@condVal">
                     <label class="form-label small fw-medium">
                         @f.Label @if (f.IsRequired) { <span class="text-danger">*</span> }
                     </label>

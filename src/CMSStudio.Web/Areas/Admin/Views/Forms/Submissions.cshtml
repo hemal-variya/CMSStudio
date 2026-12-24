@@ -8,7 +8,10 @@
         <a href="/Admin/Forms" class="small text-muted text-decoration-none">&larr; Back to Forms</a>
         <h1 class="studio-page-title mt-1">@form.Name Submissions (@Model.Count)</h1>
     </div>
-    <a href="/Admin/Forms/ExportCsv/@form.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Export CSV</a>
+    <div class="d-flex gap-2">
+        <a href="/Admin/Forms/ExportCsv/@form.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+        <a href="/Admin/Forms/ExportExcel/@form.Id" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    </div>
 </div>
 <div class="studio-card">
     <div class="table-responsive">

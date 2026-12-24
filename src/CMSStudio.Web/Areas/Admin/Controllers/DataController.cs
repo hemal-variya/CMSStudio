@@ -183,6 +183,22 @@ public class DataController(
         return File(bytes, "text/csv", $"{module.Slug}-{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 
+    [HttpGet("ExportExcel")]
+    public async Task<IActionResult> ExportExcel(string slug, string? q, CancellationToken ct)
+    {
+        var module = await modules.GetModuleBySlugAsync(slug, ct);
+        if (module is null) return NotFound();
+        if (CurrentUserId is null || !await permissions.CanAccessModuleAsync(CurrentUserId, module.Id, "export", ct))
+            return Forbid();
+
+        var opts = new QueryOptions { Search = q };
+        foreach (var key in Request.Query.Keys.Where(k => k.StartsWith("f_", StringComparison.OrdinalIgnoreCase)))
+            opts.Filters[key[2..]] = Request.Query[key].ToString();
+
+        var bytes = await records.ExportExcelAsync(slug, opts, ct);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{module.Slug}-{DateTime.UtcNow:yyyyMMdd}.xlsx");
+    }
+
     [HttpPost("ImportCsv")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ImportCsv(string slug, IFormFile file, CancellationToken ct)

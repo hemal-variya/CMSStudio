@@ -44,7 +44,10 @@
                         <h5 class="fw-bold mb-1">@active.Definition.Name</h5>
                         <div class="text-muted small">@active.RecordCount record(s) &middot; Total: <strong>@active.TotalValue.ToString("N2")</strong></div>
                     </div>
-                    <a href="/Admin/Reports/ExportCsv/@active.Definition.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Export CSV</a>
+                    <div class="d-flex gap-2">
+                        <a href="/Admin/Reports/ExportCsv/@active.Definition.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+                        <a href="/Admin/Reports/ExportExcel/@active.Definition.Id" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+                    </div>
                 </div>
                 <div style="height:300px"><canvas id="activeReportChart"></canvas></div>
                 <div class="table-responsive mt-4">

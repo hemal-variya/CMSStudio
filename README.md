@@ -46,10 +46,12 @@ Every published module automatically gets a dynamic data grid, server-side valid
 
 ![CMS Website Pages Management](docs/screenshots/13-cms-pages.png)
 
+![WYSIWYG Rich-Text Editor](docs/screenshots/14-cms-wysiwyg-editor.png)
+
 ### Public Website, Blog & Authentication
-| Public Home Page | Public Blog | Admin Sign-In |
-|---|---|---|
-| ![Public Home](docs/screenshots/01-public-home.png) | ![Public Blog](docs/screenshots/02-public-blog.png) | ![Admin Login](docs/screenshots/03-admin-login.png) |
+| Public Home Page | Public Blog | Admin Sign-In | Forgot Password |
+|---|---|---|---|
+| ![Public Home](docs/screenshots/01-public-home.png) | ![Public Blog](docs/screenshots/02-public-blog.png) | ![Admin Login](docs/screenshots/03-admin-login.png) | ![Forgot Password](docs/screenshots/15-forgot-password.png) |
 
 ---
 
@@ -223,14 +225,29 @@ dotnet test CMSStudio.sln
 
 ---
 
-## Roadmap & Future Enhancements
-- [ ] WYSIWYG rich-text editor integration (TipTap / TinyMCE) for CMS pages & posts
-- [ ] Native Excel (`.xlsx`) export alongside CSV
-- [ ] Full SMTP-backed forgot/reset password flow
-- [ ] Conditional field visibility rule builder UI
-- [ ] Hangfire/distributed job runner option for multi-node SaaS deployments
-- [ ] Azure Blob / S3 storage provider implementation alongside local storage
-- [ ] Role module-permission UI indicator for built-in full-access roles (`Super Admin`, `Administrator`)
+## Completed Enterprise Enhancements
+- [x] **WYSIWYG rich-text editor** (built-in zero-dependency rich-text toolbar + live HTML source toggle, offline-ready, dark-mode compatible) for CMS Pages & Blog Posts
+- [x] **Native Excel (`.xlsx`) export** via ClosedXML (styled headers, auto-filter, frozen row, CWE-1236 formula-injection safe) alongside CSV for Dynamic Records, Form Submissions, and Reports
+- [x] **Full SMTP-backed Forgot / Reset Password flow** with Identity URL-safe tokens, anti-enumeration confirmation, rate limiting, and audit logging
+- [x] **Conditional field visibility rule builder UI** inside the Dynamic Module Builder with live form evaluation (`Equals`, `NotEquals`, `Contains`, `IsNotEmpty`)
+- [x] **Optional Hangfire distributed job runner** (`BackgroundJobs:Provider = "Hangfire"`) with SQL Server storage and admin-only `/Admin/Jobs` dashboard alongside the zero-config `"BuiltIn"` scheduler
+- [x] **Pluggable Cloud Storage providers** (`Storage:Provider = "Local" | "AzureBlob" | "S3"`) with shared magic-byte signature validation
+- [x] **Built-in Full-Access role UI indicator** for `Super Admin` and `Administrator` on the Module-Level Permissions matrix
+
+### Switching Storage & Background Job Providers (`appsettings.json`)
+```json
+{
+  "Storage": {
+    "Provider": "Local",
+    "AzureBlob": { "ConnectionString": "", "ContainerName": "cmsstudio-media", "PublicBaseUrl": "" },
+    "S3": { "BucketName": "", "Region": "us-east-1", "AccessKey": "", "SecretKey": "", "ServiceUrl": "", "PublicBaseUrl": "" }
+  },
+  "BackgroundJobs": {
+    "Provider": "BuiltIn"
+  }
+}
+```
+Set `Storage:Provider` to `"AzureBlob"` or `"S3"`, or set `BackgroundJobs:Provider` to `"Hangfire"` for multi-node SaaS deployments (Hangfire dashboard mounted at `/Admin/Jobs` for `Super Admin` / `Administrator`).
 
 ## License
 Released under the [MIT License](LICENSE).

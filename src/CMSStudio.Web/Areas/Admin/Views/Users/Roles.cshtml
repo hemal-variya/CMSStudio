@@ -28,8 +28,21 @@
     <div class="col-lg-9">
         @if (selected is not null)
         {
+            var isBuiltInFull = selected.Name is AppRoles.SuperAdmin or AppRoles.Administrator;
             <div class="studio-card p-3 mb-4">
-                <h6 class="fw-bold mb-3">Module-Level &amp; Record-Level Permissions (@selected.Name)</h6>
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h6 class="fw-bold mb-0">Module-Level &amp; Record-Level Permissions (@selected.Name)</h6>
+                    @if (isBuiltInFull)
+                    {
+                        <span class="badge badge-soft-success"><i class="bi bi-shield-check me-1"></i>Built-in Full Access Role</span>
+                    }
+                </div>
+                @if (isBuiltInFull)
+                {
+                    <div class="alert alert-info py-2 small mb-3">
+                        <i class="bi bi-info-circle me-1"></i><strong>@selected.Name</strong> automatically has unrestricted access to all published modules, records, exports, and imports. Individual overrides are not required.
+                    </div>
+                }
                 <div class="table-responsive">
                     <table class="table studio-table small">
                         <thead><tr><th>Module</th><th>View</th><th>Create</th><th>Edit</th><th>Delete</th><th>Export</th><th>Import</th><th>Scope</th><th></th></tr></thead>
@@ -38,24 +51,39 @@
                             {
                                 var mp = modPerms.FirstOrDefault(x => x.DynamicModuleId == m.Id);
                                 <tr>
-                                    <form asp-action="SaveModulePermission" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="roleId" value="@selected.Id" />
-                                        <input type="hidden" name="moduleId" value="@m.Id" />
+                                    @if (isBuiltInFull)
+                                    {
                                         <td class="fw-medium"><i class="bi @m.Icon me-1 text-primary"></i>@m.PluralName</td>
-                                        <td><input type="checkbox" name="canView" value="true" checked="@(mp?.CanView ?? false)" /></td>
-                                        <td><input type="checkbox" name="canCreate" value="true" checked="@(mp?.CanCreate ?? false)" /></td>
-                                        <td><input type="checkbox" name="canEdit" value="true" checked="@(mp?.CanEdit ?? false)" /></td>
-                                        <td><input type="checkbox" name="canDelete" value="true" checked="@(mp?.CanDelete ?? false)" /></td>
-                                        <td><input type="checkbox" name="canExport" value="true" checked="@(mp?.CanExport ?? false)" /></td>
-                                        <td><input type="checkbox" name="canImport" value="true" checked="@(mp?.CanImport ?? false)" /></td>
-                                        <td>
-                                            <select name="recordScope" class="form-select form-select-sm" style="width:90px">
-                                                @foreach (var s in Enum.GetValues<RecordAccessScope>()) { <option value="@s" selected="@((mp?.RecordScope ?? RecordAccessScope.All) == s)">@s</option> }
-                                            </select>
-                                        </td>
-                                        <td><button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">Save</button></td>
-                                    </form>
+                                        <td><input type="checkbox" checked disabled /></td>
+                                        <td><input type="checkbox" checked disabled /></td>
+                                        <td><input type="checkbox" checked disabled /></td>
+                                        <td><input type="checkbox" checked disabled /></td>
+                                        <td><input type="checkbox" checked disabled /></td>
+                                        <td><input type="checkbox" checked disabled /></td>
+                                        <td><span class="badge badge-soft-primary">All</span></td>
+                                        <td class="text-muted small">Built-in</td>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="SaveModulePermission" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="roleId" value="@selected.Id" />
+                                            <input type="hidden" name="moduleId" value="@m.Id" />
+                                            <td class="fw-medium"><i class="bi @m.Icon me-1 text-primary"></i>@m.PluralName</td>
+                                            <td><input type="checkbox" name="canView" value="true" checked="@(mp?.CanView ?? false)" /></td>
+                                            <td><input type="checkbox" name="canCreate" value="true" checked="@(mp?.CanCreate ?? false)" /></td>
+                                            <td><input type="checkbox" name="canEdit" value="true" checked="@(mp?.CanEdit ?? false)" /></td>
+                                            <td><input type="checkbox" name="canDelete" value="true" checked="@(mp?.CanDelete ?? false)" /></td>
+                                            <td><input type="checkbox" name="canExport" value="true" checked="@(mp?.CanExport ?? false)" /></td>
+                                            <td><input type="checkbox" name="canImport" value="true" checked="@(mp?.CanImport ?? false)" /></td>
+                                            <td>
+                                                <select name="recordScope" class="form-select form-select-sm" style="width:90px">
+                                                    @foreach (var s in Enum.GetValues<RecordAccessScope>()) { <option value="@s" selected="@((mp?.RecordScope ?? RecordAccessScope.All) == s)">@s</option> }
+                                                </select>
+                                            </td>
+                                            <td><button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">Save</button></td>
+                                        </form>
+                                    }
                                 </tr>
                             }
                         </tbody>

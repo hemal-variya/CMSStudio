@@ -41,6 +41,7 @@
     // Auto-slug generator
     document.querySelectorAll('[data-slug-source]').forEach(src => {
       const targetSel = src.getAttribute('data-slug-source');
+      if (!targetSel) return;
       const target = document.querySelector(targetSel);
       if (!target) return;
       src.addEventListener('input', () => {
@@ -107,6 +108,152 @@
         new bootstrap.Toast(el, { delay: 4500 }).show();
       }
     });
+
+    // Built-in Zero-Dependency WYSIWYG Rich-Text Editor (works offline, light & dark mode)
+    document.querySelectorAll('[data-wysiwyg]').forEach(container => {
+      const sel = container.getAttribute('data-wysiwyg');
+      const textarea = document.querySelector(sel);
+      if (!textarea) return;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'studio-wysiwyg border rounded-2 overflow-hidden bg-body';
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'd-flex flex-wrap gap-1 p-2 border-bottom bg-body-tertiary';
+      const buttons = [
+        { cmd: 'bold', icon: 'bi-type-bold', title: 'Bold' },
+        { cmd: 'italic', icon: 'bi-type-italic', title: 'Italic' },
+        { cmd: 'underline', icon: 'bi-type-underline', title: 'Underline' },
+        { cmd: 'strikethrough', icon: 'bi-type-strikethrough', title: 'Strikethrough' },
+        { cmd: 'formatBlock', val: 'H2', label: 'H2', title: 'Heading 2' },
+        { cmd: 'formatBlock', val: 'H3', label: 'H3', title: 'Heading 3' },
+        { cmd: 'formatBlock', val: 'P', label: 'P', title: 'Paragraph' },
+        { cmd: 'insertUnorderedList', icon: 'bi-list-ul', title: 'Bullet list' },
+        { cmd: 'insertOrderedList', icon: 'bi-list-ol', title: 'Numbered list' },
+        { cmd: 'formatBlock', val: 'BLOCKQUOTE', icon: 'bi-quote', title: 'Quote' },
+        { cmd: 'createLink', icon: 'bi-link-45deg', title: 'Insert link' },
+        { cmd: 'removeFormat', icon: 'bi-eraser', title: 'Clear formatting' }
+      ];
+
+      const editor = document.createElement('div');
+      editor.contentEditable = 'true';
+      editor.className = 'p-3 focus-ring-0';
+      editor.style.minHeight = '280px';
+      editor.style.outline = 'none';
+      editor.style.maxHeight = '520px';
+      editor.style.overflowY = 'auto';
+      editor.innerHTML = textarea.value || '';
+
+      buttons.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm btn-outline-secondary py-0 px-2';
+        btn.title = b.title;
+        btn.innerHTML = b.icon ? `<i class="bi ${b.icon}"></i>` : `<span class="fw-bold small">${b.label}</span>`;
+        btn.addEventListener('mousedown', e => e.preventDefault());
+        btn.addEventListener('click', () => {
+          editor.focus();
+          if (b.cmd === 'createLink') {
+            const url = window.prompt('Enter URL (https://...)');
+            if (url) document.execCommand('createLink', false, url);
+          } else {
+            document.execCommand(b.cmd, false, b.val || null);
+          }
+          textarea.value = editor.innerHTML;
+        });
+        toolbar.appendChild(btn);
+      });
+
+      wrapper.appendChild(toolbar);
+      wrapper.appendChild(editor);
+      container.replaceWith(wrapper);
+
+      editor.addEventListener('input', () => {
+        textarea.value = editor.innerHTML;
+      });
+
+      const form = textarea.closest('form');
+      if (form) {
+        form.addEventListener('submit', () => {
+          if (textarea.classList.contains('d-none')) {
+            textarea.value = editor.innerHTML;
+          }
+        });
+      }
+
+      document.querySelectorAll(`[data-toggle-source="${sel}"]`).forEach(btn => {
+        btn.addEventListener('click', () => {
+          const showingSource = !textarea.classList.contains('d-none');
+          if (showingSource) {
+            editor.innerHTML = textarea.value;
+            textarea.classList.add('d-none');
+            wrapper.classList.remove('d-none');
+          } else {
+            textarea.value = editor.innerHTML;
+            textarea.classList.remove('d-none');
+            wrapper.classList.add('d-none');
+          }
+        });
+      });
+    });
+
+    // Conditional Field Rule Builder serialization (Module Builder modal)
+    const condField = document.getElementById('condFieldSelect');
+    const condOp = document.getElementById('condOpSelect');
+    const condVal = document.getElementById('condValInput');
+    const condJson = document.getElementById('condJsonInput');
+    if (condField && condOp && condVal && condJson) {
+      const syncCond = () => {
+        if (!condField.value) {
+          condJson.value = '';
+        } else {
+          condJson.value = JSON.stringify({
+            field: condField.value,
+            operator: condOp.value,
+            value: condVal.value
+          });
+        }
+      };
+      [condField, condOp, condVal].forEach(el => el.addEventListener('input', syncCond));
+      [condField, condOp].forEach(el => el.addEventListener('change', syncCond));
+    }
+
+    // Live Conditional Field Visibility evaluator (Dynamic Create/Edit forms)
+    const condContainers = Array.from(document.querySelectorAll('[data-cond-field]'))
+      .filter(el => el.getAttribute('data-cond-field'));
+    if (condContainers.length > 0) {
+      const evaluateCondition = (wrapper) => {
+        const fieldName = wrapper.getAttribute('data-cond-field');
+        const op = (wrapper.getAttribute('data-cond-op') || 'Equals').toLowerCase();
+        const expected = (wrapper.getAttribute('data-cond-val') || '').toLowerCase();
+        const src = document.querySelector(`[name="${fieldName}"]`);
+        let actual = '';
+        if (src) {
+          if (src.type === 'checkbox') actual = src.checked ? 'true' : 'false';
+          else actual = (src.value || '').trim().toLowerCase();
+        }
+        let show = true;
+        if (op === 'equals') show = actual === expected;
+        else if (op === 'notequals') show = actual !== expected;
+        else if (op === 'contains') show = actual.includes(expected);
+        else if (op === 'isnotempty') show = actual.length > 0;
+
+        wrapper.classList.toggle('d-none', !show);
+        wrapper.querySelectorAll('input, select, textarea').forEach(inp => {
+          if (!show && inp.hasAttribute('required')) {
+            inp.dataset.wasRequired = 'true';
+            inp.removeAttribute('required');
+          } else if (show && inp.dataset.wasRequired === 'true') {
+            inp.setAttribute('required', 'required');
+          }
+        });
+      };
+
+      const runAll = () => condContainers.forEach(evaluateCondition);
+      document.addEventListener('change', runAll);
+      document.addEventListener('input', runAll);
+      runAll();
+    }
   });
 
   function updateThemeIcon() {

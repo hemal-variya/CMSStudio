@@ -21,7 +21,14 @@
                 <div class="mb-3"><label class="form-label small fw-medium">Title *</label><input type="text" name="Title" value="@Model.Title" class="form-control" required data-slug-source="@(isNew ? "#postSlug" : "")" /></div>
                 <div class="mb-3"><label class="form-label small fw-medium">Slug</label><input type="text" id="postSlug" name="Slug" value="@Model.Slug" class="form-control form-control-sm" /></div>
                 <div class="mb-3"><label class="form-label small fw-medium">Excerpt</label><textarea name="Excerpt" rows="2" class="form-control form-control-sm">@Model.Excerpt</textarea></div>
-                <div class="mb-3"><label class="form-label small fw-medium">Article Content (HTML)</label><textarea name="ContentHtml" rows="12" class="form-control font-monospace small">@Model.ContentHtml</textarea></div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small fw-medium mb-0">Article Content (WYSIWYG Rich Text)</label>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-toggle-source="#postContentSource">Toggle HTML source</button>
+                    </div>
+                    <div data-wysiwyg="#postContentSource" style="min-height:280px" class="bg-body rounded-bottom"></div>
+                    <textarea id="postContentSource" name="ContentHtml" rows="12" class="form-control font-monospace small d-none">@Model.ContentHtml</textarea>
+                </div>
                 <div class="row g-3">
                     <div class="col-md-6"><label class="form-label small fw-medium">Meta Title</label><input type="text" name="MetaTitle" value="@Model.MetaTitle" class="form-control form-control-sm" /></div>
                     <div class="col-md-6"><label class="form-label small fw-medium">Meta Keywords</label><input type="text" name="MetaKeywords" value="@Model.MetaKeywords" class="form-control form-control-sm" /></div>

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using CMSStudio.Application.Interfaces;
 using CMSStudio.Domain.Entities.Security;
 using CMSStudio.Infrastructure.Identity;
@@ -5,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CMSStudio.Web.Areas.Admin.Controllers;
@@ -14,7 +17,8 @@ public class AccountController(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
     IApplicationDbContext db,
-    IAuditService audit) : Controller
+    IAuditService audit,
+    IEmailService emailService) : Controller
 {
     [HttpGet, AllowAnonymous]
     public IActionResult Login(string? returnUrl = null)
@@ -78,6 +82,100 @@ public class AccountController(
 
     [HttpGet, AllowAnonymous]
     public IActionResult AccessDenied() => View();
+
+    [HttpGet, AllowAnonymous]
+    public IActionResult ForgotPassword() => View();
+
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, EnableRateLimiting("auth")]
+    public async Task<IActionResult> ForgotPassword(string email, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            ViewBag.Error = "Please enter your email address.";
+            return View();
+        }
+
+        var user = await userManager.FindByEmailAsync(email.Trim());
+        if (user is not null && user.IsActive)
+        {
+            var token = await userManager.GeneratePasswordResetTokenAsync(user);
+            var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+            var resetUrl = Url.Action(
+                nameof(ResetPassword),
+                "Account",
+                new { area = "Admin", email = user.Email, code = encodedToken },
+                Request.Scheme);
+
+            var html = $"""
+                <h2>Reset Your CMS Studio Password</h2>
+                <p>We received a request to reset the password for <strong>{WebUtility.HtmlEncode(user.Email!)}</strong>.</p>
+                <p><a href="{WebUtility.HtmlEncode(resetUrl ?? "")}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px;">Reset Password</a></p>
+                <p style="color:#64748b;font-size:12px;">If you did not request this, you can safely ignore this email.</p>
+                """;
+
+            await emailService.SendAsync(user.Email!, "Reset your CMS Studio password", html, ct);
+            await audit.LogAsync("PasswordResetRequested", "User", user.Id, new { user.Email }, ct);
+        }
+
+        // Always show confirmation to prevent user enumeration
+        return RedirectToAction(nameof(ForgotPasswordConfirmation));
+    }
+
+    [HttpGet, AllowAnonymous]
+    public IActionResult ForgotPasswordConfirmation() => View();
+
+    [HttpGet, AllowAnonymous]
+    public IActionResult ResetPassword(string? email, string? code)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(code))
+            return BadRequest("Invalid password reset link.");
+
+        ViewBag.Email = email;
+        ViewBag.Code = code;
+        return View();
+    }
+
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, EnableRateLimiting("auth")]
+    public async Task<IActionResult> ResetPassword(string email, string code, string password, string confirmPassword, CancellationToken ct)
+    {
+        ViewBag.Email = email;
+        ViewBag.Code = code;
+
+        if (password != confirmPassword)
+        {
+            ViewBag.Error = "Passwords do not match.";
+            return View();
+        }
+
+        var user = await userManager.FindByEmailAsync(email.Trim());
+        if (user is null)
+        {
+            TempData["Success"] = "Your password has been reset. You may now sign in.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        string decodedToken;
+        try
+        {
+            decodedToken = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
+        }
+        catch
+        {
+            ViewBag.Error = "Invalid or expired reset token.";
+            return View();
+        }
+
+        var res = await userManager.ResetPasswordAsync(user, decodedToken, password);
+        if (!res.Succeeded)
+        {
+            ViewBag.Error = string.Join(" ", res.Errors.Select(e => e.Description));
+            return View();
+        }
+
+        await audit.LogAsync("PasswordResetCompleted", "User", user.Id, new { user.Email }, ct);
+        TempData["Success"] = "Password reset successfully. Please sign in.";
+        return RedirectToAction(nameof(Login));
+    }
 
     [HttpGet, Authorize]
     public async Task<IActionResult> Profile()

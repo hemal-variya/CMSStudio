@@ -4,6 +4,7 @@ using CMSStudio.Infrastructure.Identity;
 using CMSStudio.Infrastructure.Persistence;
 using CMSStudio.Infrastructure.Services;
 using CMSStudio.Infrastructure.Storage;
+using Hangfire;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -52,7 +53,17 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IEmailService, EmailService>();
-        services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddSingleton<IExcelExportService, ExcelExportService>();
+
+        // Configurable File Storage Provider: Local (default), AzureBlob, or S3
+        var storageProvider = configuration["Storage:Provider"]?.Trim() ?? "Local";
+        if (storageProvider.Equals("AzureBlob", StringComparison.OrdinalIgnoreCase))
+            services.AddScoped<IFileStorageService, AzureBlobStorageService>();
+        else if (storageProvider.Equals("S3", StringComparison.OrdinalIgnoreCase))
+            services.AddScoped<IFileStorageService, S3StorageService>();
+        else
+            services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
         services.AddScoped<IDynamicModuleService, DynamicModuleService>();
         services.AddScoped<IDynamicRecordService, DynamicRecordService>();
         services.AddScoped<ICmsService, CmsService>();
@@ -61,8 +72,25 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowService, WorkflowService>();
         services.AddScoped<IReportService, ReportService>();
 
+        // Configurable Background Jobs Runner: BuiltIn (default) or Hangfire (distributed SQL Server)
+        var jobProvider = configuration["BackgroundJobs:Provider"]?.Trim() ?? "BuiltIn";
         if (enableBackgroundJobs)
-            services.AddHostedService<ScheduledPublishingService>();
+        {
+            if (jobProvider.Equals("Hangfire", StringComparison.OrdinalIgnoreCase))
+            {
+                services.AddHangfire(cfg => cfg
+                    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                    .UseSimpleAssemblyNameTypeSerializer()
+                    .UseRecommendedSerializerSettings()
+                    .UseSqlServerStorage(connectionString));
+                services.AddHangfireServer();
+                services.AddScoped<HangfireScheduledPublisher>();
+            }
+            else
+            {
+                services.AddHostedService<ScheduledPublishingService>();
+            }
+        }
 
         return services;
     }

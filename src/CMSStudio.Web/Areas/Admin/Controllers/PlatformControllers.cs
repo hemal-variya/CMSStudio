@@ -57,6 +57,13 @@ public class FormsController(IFormService forms, IDynamicModuleService modules) 
         return File(bytes, "text/csv", $"form-submissions-{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ExportExcel(Guid id, CancellationToken ct)
+    {
+        var bytes = await forms.ExportSubmissionsExcelAsync(id, ct);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"form-submissions-{DateTime.UtcNow:yyyyMMdd}.xlsx");
+    }
+
     [HttpPost, ValidateAntiForgeryToken, Authorize(Policy = "perm:" + AppPermissions.FormsManage)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
@@ -133,6 +140,14 @@ public class ReportsController(IReportService reports, IDynamicModuleService mod
         var res = await reports.ExportReportCsvAsync(id, ct);
         if (!res.Succeeded) return NotFound();
         return File(res.Value!, "text/csv", $"report-{DateTime.UtcNow:yyyyMMdd}.csv");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportExcel(Guid id, CancellationToken ct)
+    {
+        var res = await reports.ExportReportExcelAsync(id, ct);
+        if (!res.Succeeded) return NotFound();
+        return File(res.Value!, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"report-{DateTime.UtcNow:yyyyMMdd}.xlsx");
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Policy = "perm:" + AppPermissions.ReportsManage)]

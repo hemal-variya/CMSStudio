@@ -3,7 +3,7 @@
     var isNew = Model.Id == Guid.Empty;
     ViewData["Title"] = isNew ? "Create Module" : $"Configure {Model.PluralName}";
     var allModules = ViewBag.AllModules as List<DynamicModuleListItemDto> ?? [];
-    var iconChoices = new[] { "bi-grid", "bi-people", "bi-building", "bi-kanban", "bi-funnel", "bi-box-seam", "bi-house-door", "bi-briefcase", "bi-cart", "bi-calendar-event", "bi-ticket-perforated", "bi-truck", "bi-wallet2", "bi-clipboard-data", "bi-cpu", "bi-heart-pulse" };
+    var iconChoices = new[] { "bi-grid", "bi-people", "bi-building", "bi-kanban", "bi-funnel", "bi-receipt", "bi-box-seam", "bi-house-door", "bi-briefcase", "bi-cart", "bi-calendar-event", "bi-ticket-perforated", "bi-truck", "bi-wallet2", "bi-clipboard-data", "bi-cpu", "bi-heart-pulse" };
 }
 <div class="studio-page-header">
     <div>
@@ -169,6 +169,7 @@
                                         @if (f.IsRequired) { <span class="badge badge-soft-danger">Req</span> }
                                         @if (f.IsUnique) { <span class="badge badge-soft-warning">Unique</span> }
                                         @if (f.IsFilterable) { <span class="badge badge-soft-primary">Filter</span> }
+                                        @if (!string.IsNullOrWhiteSpace(f.ConditionalVisibilityJson)) { <span class="badge badge-soft-secondary" title="@f.ConditionalVisibilityJson">Cond.</span> }
                                         @if (f.IsReadOnly) { <span class="badge badge-soft-secondary">RO</span> }
                                     </td>
                                     <td>
@@ -316,6 +317,33 @@
                             <div class="col-12">
                                 <label class="form-label small fw-medium">Validation Regex (optional)</label>
                                 <input type="text" name="RegexPattern" class="form-control form-control-sm" placeholder="^[A-Z]{2}-\d+$" />
+                            </div>
+                            <div class="col-12 border-top pt-3">
+                                <label class="form-label small fw-semibold mb-1"><i class="bi bi-eye me-1 text-primary"></i>Conditional Visibility Rule (optional)</label>
+                                <div class="text-muted mb-2" style="font-size:.72rem">Only show this field on Create/Edit forms when another field matches this condition.</div>
+                                <input type="hidden" name="ConditionalVisibilityJson" id="condJsonInput" />
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <select class="form-select form-select-sm" id="condFieldSelect">
+                                            <option value="">Always visible</option>
+                                            @foreach (var ef in Model.Fields)
+                                            {
+                                                <option value="@ef.Name">@ef.Label (@ef.Name)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <select class="form-select form-select-sm" id="condOpSelect">
+                                            <option value="Equals">Equals</option>
+                                            <option value="NotEquals">Not Equals</option>
+                                            <option value="Contains">Contains</option>
+                                            <option value="IsNotEmpty">Is Not Empty</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" class="form-control form-control-sm" id="condValInput" placeholder="Compare value" />
+                                    </div>
+                                </div>
                             </div>
                             <div class="col-12 d-flex flex-wrap gap-3 pt-1">
                                 <div class="form-check"><input class="form-check-input" type="checkbox" name="IsRequired" value="true" id="fReq" /><label class="form-check-label small" for="fReq">Required</label></div>

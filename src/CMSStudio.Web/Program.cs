@@ -2,8 +2,10 @@ using System.Threading.RateLimiting;
 using CMSStudio.Application;
 using CMSStudio.Application.Interfaces;
 using CMSStudio.Infrastructure;
+using CMSStudio.Infrastructure.BackgroundJobs;
 using CMSStudio.Infrastructure.Persistence;
 using CMSStudio.Web.Services;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using Serilog;
@@ -78,6 +80,19 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+
+if (string.Equals(app.Configuration["BackgroundJobs:Provider"], "Hangfire", StringComparison.OrdinalIgnoreCase) &&
+    !app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHangfireDashboard("/Admin/Jobs", new DashboardOptions
+    {
+        Authorization = [new AdminOnlyHangfireAuthFilter()]
+    });
+    RecurringJob.AddOrUpdate<HangfireScheduledPublisher>(
+        "cms-scheduled-publish",
+        job => job.RunAsync(),
+        Cron.Minutely);
+}
 
 app.MapControllerRoute(
     name: "areas",

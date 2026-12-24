@@ -6,6 +6,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" Version="*" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="*" />
+    <PackageReference Include="ClosedXML" Version="*" />
+    <PackageReference Include="Hangfire.AspNetCore" Version="*" />
+    <PackageReference Include="Hangfire.SqlServer" Version="*" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.*" />

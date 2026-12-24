@@ -106,7 +106,8 @@ public sealed class FormService(
     IApplicationDbContext db,
     IDynamicRecordService recordService,
     INotificationService notifications,
-    IAuditService audit) : IFormService
+    IAuditService audit,
+    IExcelExportService excel) : IFormService
 {
     public async Task<List<FormDefinitionDto>> GetFormsAsync(CancellationToken ct = default)
     {
@@ -290,6 +291,25 @@ public sealed class FormService(
             return (IReadOnlyList<string?>)row;
         });
         return CsvSafeHelper.BuildCsvBytes(headers, rows);
+    }
+
+    public async Task<byte[]> ExportSubmissionsExcelAsync(Guid formId, CancellationToken ct = default)
+    {
+        var form = await db.FormDefinitions.AsNoTracking().Include(f => f.Fields.OrderBy(x => x.SortOrder)).FirstOrDefaultAsync(f => f.Id == formId, ct);
+        if (form is null) return [];
+        var subs = await GetSubmissionsAsync(formId, ct);
+        var headers = new List<string> { "Submitted At" };
+        headers.AddRange(form.Fields.Select(f => f.Label));
+        var rows = subs.Select(s =>
+        {
+            Dictionary<string, string?> dict;
+            try { dict = JsonSerializer.Deserialize<Dictionary<string, string?>>(s.DataJson) ?? []; }
+            catch { dict = []; }
+            var row = new List<string?> { s.SubmittedAt.ToString("yyyy-MM-dd HH:mm") };
+            row.AddRange(form.Fields.Select(f => dict.GetValueOrDefault(f.Name)));
+            return (IReadOnlyList<string?>)row;
+        });
+        return excel.BuildWorkbook(form.Name, headers, rows);
     }
 
     private static FormDefinitionDto Map(FormDefinition f, string? targetModuleName) => new()
@@ -554,7 +574,7 @@ public sealed class WorkflowService(
     }
 }
 
-public sealed class ReportService(IApplicationDbContext db) : IReportService
+public sealed class ReportService(IApplicationDbContext db, IExcelExportService excel) : IReportService
 {
     public async Task<List<ReportDefinitionDto>> GetReportsAsync(CancellationToken ct = default)
     {
@@ -686,5 +706,15 @@ public sealed class ReportService(IApplicationDbContext db) : IReportService
         var headers = new[] { run.Value.Definition.GroupByFieldName ?? "Group", run.Value.Definition.AggregateType.ToString() };
         var rows = run.Value.Points.Select(p => (IReadOnlyList<string?>)[p.Label, p.Value.ToString("0.##")]);
         return Result<byte[]>.Success(CsvSafeHelper.BuildCsvBytes(headers, rows));
+    }
+
+    public async Task<Result<byte[]>> ExportReportExcelAsync(Guid reportId, CancellationToken ct = default)
+    {
+        var run = await RunReportAsync(reportId, ct: ct);
+        if (!run.Succeeded || run.Value is null) return Result<byte[]>.Failure(run.Error ?? "Failed to run report.");
+
+        var headers = new[] { run.Value.Definition.GroupByFieldName ?? "Group", run.Value.Definition.AggregateType.ToString() };
+        var rows = run.Value.Points.Select(p => (IReadOnlyList<string?>)[p.Label, p.Value.ToString("0.##")]);
+        return Result<byte[]>.Success(excel.BuildWorkbook(run.Value.Definition.Name, headers, rows));
     }
 }

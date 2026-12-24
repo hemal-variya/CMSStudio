@@ -15,7 +15,8 @@ public sealed class DynamicRecordService(
     ICurrentUserService currentUser,
     IPermissionService permissions,
     IAuditService audit,
-    IWorkflowService workflows) : IDynamicRecordService
+    IWorkflowService workflows,
+    IExcelExportService excel) : IDynamicRecordService
 {
     public async Task<PagedResult<DynamicRecordDto>> GetRecordsAsync(
         string moduleSlug,
@@ -447,6 +448,33 @@ public sealed class DynamicRecordService(
 
         await audit.LogAsync("RecordsExported", module.Name, null, new { Count = paged.Items.Count }, ct);
         return CsvSafeHelper.BuildCsvBytes(headers, rows);
+    }
+
+    public async Task<byte[]> ExportExcelAsync(string moduleSlug, QueryOptions options, CancellationToken ct = default)
+    {
+        var module = await GetModuleEntityAsync(moduleSlug, ct);
+        if (module is null) return [];
+
+        options.Page = 1;
+        options.PageSize = 5000;
+        var paged = await GetRecordsAsync(moduleSlug, options, ct: ct);
+        var exportFields = module.Fields.Where(f => f.ShowInExport).OrderBy(f => f.GridOrder).ThenBy(f => f.SortOrder).ToList();
+
+        var headers = new List<string> { "Record Number" };
+        headers.AddRange(exportFields.Select(f => f.Label));
+        headers.Add("Created At");
+
+        var rows = paged.Items.Select(r =>
+        {
+            var row = new List<string?> { r.RecordNumber };
+            foreach (var f in exportFields)
+                row.Add(r.DisplayValues.TryGetValue(f.Name, out var dv) ? dv : r.Values.GetValueOrDefault(f.Name));
+            row.Add(r.CreatedAt.ToString("yyyy-MM-dd HH:mm"));
+            return (IReadOnlyList<string?>)row;
+        });
+
+        await audit.LogAsync("RecordsExportedExcel", module.Name, null, new { Count = paged.Items.Count }, ct);
+        return excel.BuildWorkbook(module.PluralName, headers, rows);
     }
 
     public async Task<Result<CsvImportResultDto>> ImportCsvAsync(string moduleSlug, Stream csvStream, CancellationToken ct = default)

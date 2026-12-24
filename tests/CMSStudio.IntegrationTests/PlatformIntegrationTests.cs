@@ -45,6 +45,7 @@ public class PlatformIntegrationTests
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IEmailService, EmailService>();
+        services.AddSingleton<IExcelExportService, ExcelExportService>();
         services.AddScoped<IWorkflowService, WorkflowService>();
         services.AddScoped<IDynamicModuleService, DynamicModuleService>();
         services.AddScoped<IDynamicRecordService, DynamicRecordService>();

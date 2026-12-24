@@ -27,7 +27,10 @@
         @if (canExport)
         {
             <a href="/Admin/Data/@module.Slug/ExportCsv?q=@opts.Search" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-download me-1"></i>Export CSV
+                <i class="bi bi-filetype-csv me-1"></i>CSV
+            </a>
+            <a href="/Admin/Data/@module.Slug/ExportExcel?q=@opts.Search" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
             </a>
         }
         <a href="/Admin/Modules/Edit/@module.Id" class="btn btn-outline-secondary btn-sm" title="Configure module fields">

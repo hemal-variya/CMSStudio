@@ -86,4 +86,20 @@ public class PlatformCoreUnitTests
         using var spoofedPng = new MemoryStream(Encoding.UTF8.GetBytes("<script>alert(1)</script>"));
         Assert.False(validator.ValidateFileSignature(spoofedPng, ".png", out _));
     }
+
+    [Fact]
+    public void ExcelExportService_GeneratesValidXlsxWorkbook()
+    {
+        var svc = new ExcelExportService();
+        var bytes = svc.BuildWorkbook("Employees:Test/2026", ["Name", "Salary", "Note"],
+        [
+            ["Aarav Mehta", "112000", "=CMD|' /C calc'!A0"],
+            ["Priya Nair", "105000", "Product Manager"]
+        ]);
+
+        Assert.True(bytes.Length > 200);
+        // .xlsx files are ZIP archives starting with PK (0x50 0x4B)
+        Assert.Equal(0x50, bytes[0]);
+        Assert.Equal(0x4B, bytes[1]);
+    }
 }
